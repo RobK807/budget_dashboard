@@ -461,6 +461,45 @@ class Card(Base):
     display_order: Mapped[int | None] = mapped_column(Integer)
 
 
+class CardRate(Base):
+    """A change to a card's minimum-payment rate, taking effect from a month.
+
+    `card.min_payment_pct` is the rate the card opens on and keeps unless one of these says
+    otherwise. Each row starts a new rate at `from_period` and holds it until the next row
+    starts, or to the end of the term if there is none. A card with no rows behaves exactly
+    as it did before this table existed, which is why the opening rate stays on `card`
+    rather than becoming the first row here: every card already has one, and moving them
+    would have made a migration out of a feature nobody had used yet.
+
+    **A month, not a date.** That is how the notice arrives -- "reducing from February
+    2027" -- and the schedule is monthly, so a day would be precision the model could not
+    honour. Storing one would invite the question of what a change on the 14th means to a
+    payment taken on the 1st, which has no answer here.
+
+    Deliberately *not* effective-dated in the `valid_from`/`valid_to` sense the reference
+    tables use. These **are** the dating: a row is a step in a staircase, ended by the next
+    step rather than by a stored end month. An end column could disagree with the following
+    row's start -- a gap, or an overlap -- and nothing in the data would be able to say
+    which of the two was meant.
+    """
+
+    __tablename__ = "card_rate"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    uid: Mapped[str] = _uid_column()
+    card_id: Mapped[int] = mapped_column(
+        ForeignKey("card.id"), nullable=False, index=True
+    )
+    from_period: Mapped[str] = mapped_column(String(7), nullable=False)  # 'YYYY-MM'
+    min_payment_pct: Mapped[Decimal] = mapped_column(Money, nullable=False)
+
+    __table_args__ = (
+        # One rate per card per month: two rows claiming the same month would make the
+        # schedule depend on which happened to be read last.
+        UniqueConstraint("card_id", "from_period", name="uq_card_rate_month"),
+    )
+
+
 class CyclingOutgoing(Base):
     """Cycling B3:E -- what the bike costs."""
 

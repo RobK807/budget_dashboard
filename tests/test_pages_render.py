@@ -305,3 +305,92 @@ def test_the_summary_renders_the_commitments_it_is_given(database_copy):
 
     warnings = " ".join(str(getattr(element, "value", "")) for element in app.warning)
     assert "Amount not set" in warnings, "the zero-amount warning did not fire"
+
+
+def test_the_cards_page_renders_a_rate_change_it_is_given(database_copy):
+    """The minimum-payment change, against a database that actually has one.
+
+    The sweep above proves the Cards page does not raise, but the database it runs on has no
+    rate changes -- so the branch it takes is the 'none' one, and the changes table, the
+    per-row rate and the 'rate changes on this card' caption are never executed. This seeds
+    one into the copy and looks for it.
+
+    The month is picked from the card's own term rather than hard-coded: a change outside it
+    would never reach a row, and the test would pass on a page that had rendered nothing.
+    """
+    from decimal import Decimal
+
+    from sqlalchemy import select
+
+    from budget import reference, repo
+    from budget.db import create_all, make_engine, make_session_factory
+    from budget.models import Card
+
+    engine = make_engine(database_copy)
+    create_all(engine)
+    factory = make_session_factory(engine)
+    try:
+        with factory() as session, session.begin():
+            card = session.scalars(
+                select(Card).order_by(Card.term_months.desc(), Card.id)
+            ).first()
+            if card is None:
+                pytest.skip("no cards in this database to hang a rate change on")
+            name = card.name
+            was = card.min_payment_pct
+            # Half way through the term, so instalments exist on both sides of it.
+            halfway = repo.month_add(
+                repo.period_of(card.opening_date), max(1, card.term_months // 2)
+            )
+            outcome = reference.set_card_rate(
+                session, card.id, halfway, Decimal("0.25")
+            )
+            assert outcome.ok, outcome.message
+    finally:
+        engine.dispose()
+
+    app = AppTest.from_file(str(ROOT / "views" / "cards_page.py"), default_timeout=90)
+    app.run()
+    assert not app.exception, "; ".join(
+        f"{e.type}: {e.message}" for e in app.exception
+    )
+
+    listed = [
+        frame.value for frame in app.dataframe
+        if {"From", "Rate from then"} <= set(getattr(frame.value, "columns", []))
+    ]
+    assert len(listed) == 1, "the rate changes table did not render"
+    assert name in set(listed[0]["Card"])
+    assert float(listed[0]["Rate from then"].iloc[0]) == pytest.approx(0.25)
+
+    # And the schedule itself carries the rate per instalment, with both sides present --
+    # a table showing only the new rate would mean the change had been applied retroactively.
+    # The card is selected explicitly: left on whichever it defaults to, this assertion
+    # would quietly pass on a schedule belonging to a card with no change at all.
+    picker = next(box for box in app.selectbox if box.label == "Card")
+    app = picker.set_value(name).run()
+    assert not app.exception, "; ".join(
+        f"{e.type}: {e.message}" for e in app.exception
+    )
+
+    schedules = [
+        frame.value for frame in app.dataframe
+        if {"Minimum %", "Opening", "Closing"} <= set(getattr(frame.value, "columns", []))
+    ]
+    assert schedules, "the schedule table lost its rate column"
+    rates = {round(float(v), 2) for v in schedules[0]["Minimum %"]}
+    assert {0.25, round(float(was), 2)} <= rates, (
+        f"expected both rates on {name}'s schedule, saw {rates}"
+    )
+
+
+def test_the_settings_page_renders_the_rate_editor(database_copy):
+    """Settings grows a grid for these, and a grid built from an empty frame is exactly
+    where a column-order typo hides."""
+    app = AppTest.from_file(str(ROOT / "views" / "settings_page.py"), default_timeout=90)
+    app.run()
+    assert not app.exception, "; ".join(
+        f"{e.type}: {e.message}" for e in app.exception
+    )
+    headings = " ".join(str(getattr(e, "value", "")) for e in app.subheader)
+    assert "Minimum payment changes" in headings

@@ -426,6 +426,31 @@ asked to hold less than the payments leaving it, which the Summary page says out
 amount of zero is a third state: 'due, amount not known yet', listed for its date and flagged
 rather than shown as a confident £0.00.
 
+**A card's rate is a staircase, and the steps end each other.** `card.min_payment_pct` is
+the rate a card *opens* on; `CardRate` rows step it from a month onwards, for a card whose
+issuer has given notice. Any number of them, per card, removable like anything else.
+
+Three decisions worth keeping. The opening rate stays on `card` rather than becoming the
+first `CardRate` row — every card already has one, and moving them would have made a data
+migration out of a feature nobody had used yet. A card with no rows produces exactly the
+schedule it did before the table existed, and a test pins that.
+
+A **month**, not a date: that is how the notice arrives, and the schedule is monthly, so a
+day would be precision the model cannot honour — it would only invite the question of what a
+change on the 14th means to a payment taken on the 1st.
+
+And **no end column**, which is the one that looks like an omission. A row runs until the
+next row starts. Storing an end as well would let it disagree with the following row's
+start, leaving a gap or an overlap that nothing in the data could resolve. This is the
+opposite choice from the commitments above — those are not dated at all because nothing
+derived from them is stored, whereas a rate change *is* read against months that have
+already been paid.
+
+That last point is why the rate is read per row inside `cards.schedule` rather than once up
+front: recomputing the whole schedule at the new rate would rewrite instalments already made.
+`Instalment.min_payment_pct` carries the rate each payment was worked out at, because a
+payment that halves with nothing on the row to explain it reads as a defect.
+
 **A pension rises for two different reasons, and one formula separates them.** Everywhere
 else a balance goes up because money came in and down because it was spent. A pension does
 both at once: a pot being paid into is indistinguishable from a pot that is growing, and

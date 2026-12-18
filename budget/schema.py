@@ -34,8 +34,10 @@ from sqlalchemy.engine import Engine
 # table needs no migration step of its own -- create_all builds anything missing -- but the
 # version still moves, so a machine running v11 code cannot be handed a database that has
 # them and quietly ignore tables it knows nothing about. v14 adds a column to `account`,
-# which does need the ALTER below.
-SCHEMA_VERSION = 14
+# which does need the ALTER below. v15 adds `card_rate`, and is a good example of why a new
+# table still moves the version: older code would read the card and none of its rate
+# changes, then draw a schedule that is wrong rather than one that is missing.
+SCHEMA_VERSION = 15
 
 
 class SchemaTooNew(RuntimeError):

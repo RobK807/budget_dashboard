@@ -28,6 +28,7 @@ from budget.models import (
     Bonus,
     Budget,
     Card,
+    CardRate,
     CardStatement,
     Category,
     Classification,
@@ -51,7 +52,7 @@ from budget.models import (
     Setting,
     Txn,
 )
-from budget import tax
+from budget import cards, tax
 from budget.postings import postings_for
 
 FISCAL_START_MONTH = 4
@@ -866,6 +867,96 @@ def load_cards(session: Session) -> pd.DataFrame:
                "term_months", "min_payment_pct", "credit_limit", "display_order"]
     rows = [{c: getattr(k, c) for c in columns} for k in session.scalars(select(Card))]
     return pd.DataFrame(rows, columns=columns)
+
+
+def load_card_rates(session: Session) -> pd.DataFrame:
+    """Every minimum-payment rate change, with the card it belongs to named.
+
+    Sorted by card and then by month in one call. Two passes would lose the month ordering:
+    `sort_values` is not stable by default, so sorting by card afterwards is free to
+    reshuffle the rows within each card -- and a staircase read out of order is nonsense.
+    """
+    columns = ["id", "card_id", "card", "from_period", "min_payment_pct"]
+    names = {c.id: c.name for c in session.scalars(select(Card))}
+    rows = [
+        {
+            "id": r.id,
+            "card_id": r.card_id,
+            "card": names.get(r.card_id),
+            "from_period": r.from_period,
+            "min_payment_pct": r.min_payment_pct,
+        }
+        for r in session.scalars(select(CardRate))
+    ]
+    frame = pd.DataFrame(rows, columns=columns)
+    if frame.empty:
+        return frame
+    return sort_human(frame, by=["card", "from_period"])
+
+
+def card_rate_changes(rates: pd.DataFrame, card_id: int) -> list[cards.RateChange]:
+    """One card's changes, in the shape `cards.schedule` takes."""
+    if rates is None or rates.empty:
+        return []
+    mine = rates[rates["card_id"] == card_id]
+    return [
+        cards.RateChange(str(row["from_period"]), Decimal(str(row["min_payment_pct"])))
+        for _, row in mine.sort_values("from_period").iterrows()
+    ]
+
+
+def card_rate_rows(edited: pd.DataFrame, card_ids: dict) -> tuple[list[dict], list[str]]:
+    """Turn the Settings grid into the rows `reference.replace_card_rates` takes.
+
+    The grid speaks in card *names* and everything below the page speaks in ids, so this is
+    the translation and nothing else -- the checking belongs with the write, in reference,
+    where one bad row can stop the whole save.
+
+    Two conversions carry weight. A row with no card is reported rather than dropped: a
+    half-filled row silently discarded is a change the user believes they made. And a blank
+    rate stays `None` instead of becoming 0 -- `NumberColumn` hands back `float('nan')` for
+    an empty cell, which is *truthy*, so `value or 0` keeps the NaN; it then passes every
+    bound check, since comparing with NaN is always False, and poisons the schedule. Lives
+    here rather than in the page so it can be tested without driving a canvas grid.
+    """
+    rows: list[dict] = []
+    unnamed: list[str] = []
+    for _, row in edited.iterrows():
+        name = row.get("card")
+        if name is None or pd.isna(name) or name not in card_ids:
+            unnamed.append(str(row.get("from_period") or "a row"))
+            continue
+        pct = row.get("min_pct")
+        rows.append(
+            {
+                "id": int(row["id"]) if pd.notna(row.get("id")) else None,
+                "card_id": int(card_ids[name]),
+                "from_period": row.get("from_period"),
+                "min_payment_pct": (
+                    None if pct is None or pd.isna(pct) else Decimal(str(pct))
+                ),
+            }
+        )
+    return rows, unnamed
+
+
+def card_schedules(cards_frame: pd.DataFrame, rates: pd.DataFrame) -> dict:
+    """Every card's schedule, keyed by name, with each card's own rate changes applied.
+
+    One place, because the Cards page and anything else reading a schedule have to agree:
+    a page that built its own without the changes would quietly disagree with the one that
+    did, and both would look plausible.
+    """
+    return {
+        row["name"]: cards.schedule(
+            row["opening_balance"],
+            row["opening_date"],
+            int(row["term_months"]),
+            row["min_payment_pct"],
+            card_rate_changes(rates, int(row["id"])),
+        )
+        for _, row in cards_frame.iterrows()
+    }
 
 
 def load_cycling(session: Session) -> tuple[pd.DataFrame, pd.DataFrame]:

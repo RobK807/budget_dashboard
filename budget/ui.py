@@ -223,6 +223,7 @@ def _load_all(fingerprint: tuple) -> dict:
             "salary_profiles": repo.load_salary_profiles(session),
             "bonuses": repo.load_bonuses(session),
             "cards": repo.load_cards(session),
+            "card_rates": repo.load_card_rates(session),
             "cycling_outgoings": outgoings,
             "cycling_days": ridden,
             "cycling_rates": repo.load_cycling_rates(session),

@@ -25,14 +25,11 @@ if cards.empty:
     st.stop()
 
 cards = repo.sort_human(cards, by="name")
+rates = data.get("card_rates")
 
-schedules = {
-    row["name"]: cards_module.schedule(
-        row["opening_balance"], row["opening_date"], int(row["term_months"]),
-        row["min_payment_pct"],
-    )
-    for _, row in cards.iterrows()
-}
+# Built in repo so this page and anything else reading a schedule agree: one that applied
+# the rate changes and one that did not would both look plausible and disagree by months.
+schedules = repo.card_schedules(cards, rates)
 
 # ------------------------------------------------------------------------- headline
 
@@ -81,7 +78,21 @@ summary["clears"] = summary["name"].map(
 summary["balance_today"] = summary["name"].map(
     lambda n: cards_module.balance_on(schedules[n], today)
 )
-summary["min_pct"] = summary["min_payment_pct"].astype(float).round(2)
+# The rate in force *today*, not the one the card opened on. Where a card has had a change
+# those differ, and the opening rate would describe a payment nobody is making any more.
+summary["min_pct"] = summary.apply(
+    lambda row: round(
+        float(
+            cards_module.rate_on(
+                row["min_payment_pct"],
+                repo.card_rate_changes(rates, int(row["id"])),
+                today,
+            )
+        ),
+        2,
+    ),
+    axis=1,
+)
 
 st.dataframe(
     ui.money_table(
@@ -103,10 +114,63 @@ st.dataframe(
 
 st.caption(
     "The term runs from each card's own opening date, so a 13-month transfer taken out in "
-    "June clears the following July. The final instalment settles whatever is left: the "
-    "promotional term ends and the balance falls due. Parameters are under "
-    "**Settings → Cards**."
+    "June clears the following July. **Minimum %** is the rate in force today, which is not "
+    "the rate a card opened on once its issuer has given notice of a change. The final "
+    "instalment settles whatever is left: the promotional term ends and the balance falls "
+    "due. Parameters are under **Settings → Cards**."
 )
+
+# ------------------------------------------------------------------- rate changes due
+
+upcoming = []
+for _, row in cards.iterrows():
+    changes = repo.card_rate_changes(rates, int(row["id"]))
+    for change in changes:
+        # The rate this step comes down *from*, which is the one in force the month before
+        # it. Today's rate would be the same figure on every row of a card -- and wrong on
+        # any change but the next one, since a later step starts from its predecessor.
+        year, month = (int(p) for p in repo.month_add(change.from_period, -1).split("-"))
+        before = cards_module.rate_on(
+            row["min_payment_pct"], changes, dt.date(year, month, 1)
+        )
+        upcoming.append(
+            {
+                "card": row["name"],
+                "from": repo.period_label(change.from_period),
+                "pct": round(float(change.min_payment_pct), 2),
+                "period": change.from_period,
+                "future": change.from_period > repo.period_of(today),
+                "was": round(float(before), 2),
+            }
+        )
+
+if upcoming:
+    changes = pd.DataFrame(upcoming).sort_values(["period", "card"])
+    ahead = changes[changes["future"]]
+    st.markdown("##### Minimum payment changes")
+    st.dataframe(
+        ui.money_table(
+            changes[["card", "from", "was", "pct"]],
+            [],
+            labels={
+                "card": "Card", "from": "From", "was": "Rate until then",
+                "pct": "Rate from then",
+            },
+            formats={"was": "{:,.2f}", "pct": "{:,.2f}"},
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+    st.caption(
+        f"{len(ahead)} still ahead of today. A change applies from the month shown and "
+        "holds until the next one, so the instalments before it are left exactly as they "
+        "were — the schedule below shows the rate each payment was worked out at. Set "
+        "these under **Settings → Cards → Minimum payment changes**."
+        if len(ahead)
+        else "All of these have already taken effect. The schedule below shows the rate "
+             "each payment was worked out at."
+    )
+    st.divider()
 
 st.divider()
 
@@ -170,7 +234,8 @@ rows = schedules[chosen]
 detail = pd.DataFrame(
     [
         {"month": r.month, "date": r.date, "opening": r.opening,
-         "payment": r.payment, "closing": r.closing}
+         "payment": r.payment, "min_pct": round(float(r.min_payment_pct), 2),
+         "closing": r.closing}
         for r in rows
     ]
 )
@@ -178,9 +243,22 @@ st.dataframe(
     ui.money_table(
         detail, ["opening", "payment", "closing"],
         labels={"month": "#", "date": "Date", "opening": "Opening",
-                "payment": "Payment", "closing": "Closing"},
+                "payment": "Payment", "min_pct": "Minimum %", "closing": "Closing"},
+        formats={"min_pct": "{:,.2f}"},
     ),
     width="stretch",
     hide_index=True,
     height=420,
 )
+
+stepped = cards_module.rate_changes_in(rows)
+if stepped:
+    st.caption(
+        "Rate changes on this card: "
+        + ", ".join(
+            f"**{row.date:%b %Y}** to {float(row.min_payment_pct):,.2f}%"
+            for row in stepped
+        )
+        + ". The final instalment settles the balance whatever the rate, so a change in "
+        "the last month moves the payments before it rather than the last one."
+    )

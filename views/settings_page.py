@@ -684,8 +684,92 @@ with tab_cards:
                 show_outcome(outcome)
             st.caption(
                 "Removing is a real delete: cards carry no transactions, so there is no "
-                "history to orphan."
+                "history to orphan. A card's rate changes go with it."
             )
+
+    # ---- minimum payment changes -----------------------------------------------------
+
+    if not cards.empty:
+        st.divider()
+        st.subheader("Minimum payment changes")
+        st.caption(
+            "The **Minimum %** on a card above is the rate it opens on. Where an issuer "
+            "has given notice of a change, add a row here: the new rate applies from the "
+            "month shown and holds until the next change, or to the end of the term. Add "
+            "as many as you need — the instalments before a change are left exactly as "
+            "they were. Clear a row with the bin to remove a change."
+        )
+
+        card_names = ui.alphabetical(cards["name"])
+        card_ids = dict(zip(cards["name"], cards["id"]))
+        card_rates = data.get("card_rates")
+
+        # The months worth offering: from the earliest card's opening to the latest payoff,
+        # plus a year. Beyond a card's own term a change can never apply, but the list is
+        # shared by every card, so it has to span the longest-running one.
+        opening = min(repo.period_of(d) for d in cards["opening_date"])
+        latest = max(
+            repo.month_add(repo.period_of(row["opening_date"]), int(row["term_months"]))
+            for _, row in cards.iterrows()
+        )
+        month_options = repo.period_range(
+            opening, repo.month_add(max(latest, repo.period_of(dt.date.today())), 12)
+        )
+
+        rate_frame = pd.DataFrame(
+            [
+                {
+                    "id": int(row["id"]),
+                    "card": row["card"],
+                    "from_period": row["from_period"],
+                    "min_pct": round(float(row["min_payment_pct"]), 2),
+                }
+                for _, row in (
+                    card_rates.iterrows() if card_rates is not None
+                    and not card_rates.empty else []
+                )
+            ],
+            columns=["id", "card", "from_period", "min_pct"],
+        )
+
+        edited_rates = st.data_editor(
+            rate_frame,
+            width="stretch",
+            hide_index=True,
+            num_rows="fixed" if READ_ONLY else "dynamic",
+            disabled=["id"] if not READ_ONLY else True,
+            column_order=["card", "from_period", "min_pct"],
+            column_config={
+                "card": st.column_config.SelectboxColumn(
+                    "Card", options=card_names, required=True
+                ),
+                "from_period": st.column_config.SelectboxColumn(
+                    "From", options=month_options, required=True,
+                    help="The month the new rate starts. A month and year, not a date — "
+                         "the schedule is monthly.",
+                ),
+                "min_pct": st.column_config.NumberColumn(
+                    "Minimum %", min_value=0.0, max_value=100.0, step=0.25,
+                    format="%.2f", help="Of the outstanding balance, from that month on.",
+                ),
+            },
+            key="card_rate_editor",
+        )
+
+        if st.button("Save rate changes", disabled=READ_ONLY, key="save_card_rates"):
+            # Names to ids, and nothing else. In repo so it can be tested directly:
+            # st.data_editor is a canvas widget that AppTest cannot drive, so logic left
+            # inline here is logic no test can reach.
+            rows, unnamed = repo.card_rate_rows(edited_rates, card_ids)
+
+            if unnamed:
+                outcome = reference.Outcome(
+                    False, "Nothing saved — pick a card for: " + ", ".join(unnamed)
+                )
+            else:
+                with ui.session() as session, session.begin():
+                    outcome = reference.replace_card_rates(session, rows)
+            show_outcome(outcome)
 
 # ----------------------------------------------------------------------- monthly figures
 

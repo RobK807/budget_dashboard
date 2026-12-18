@@ -18,6 +18,7 @@ only true delete is for something created by mistake and never used.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -31,6 +32,7 @@ from budget.models import (
     Bonus,
     Budget,
     Card,
+    CardRate,
     CardStatement,
     Category,
     Classification,
@@ -551,10 +553,183 @@ def delete_card(session: Session, card_id: int) -> Outcome:
     if card is None:
         return Outcome(False, "No such card.")
     name = card.name
+    # Its rate changes go with it, and they have to be gone *before* the card is: foreign
+    # keys are enforced on this connection, and there is no ORM relationship between the
+    # two for SQLAlchemy to order the deletes from, so the flush here is what provides the
+    # ordering. Without it the card's DELETE runs first and the constraint rejects it.
+    rates = list(session.scalars(select(CardRate).where(CardRate.card_id == card_id)))
+    for rate in rates:
+        session.delete(rate)
+    session.flush()
+
     session.delete(card)
     session.flush()
     bump_revision(session)
-    return Outcome(True, f"Removed {name}.")
+    tail = f" and {len(rates)} rate change(s)" if rates else ""
+    return Outcome(True, f"Removed {name}{tail}.")
+
+
+# ------------------------------------------------------------------ card rate changes
+
+
+def _valid_period(value) -> str | None:
+    """'YYYY-MM', or None if it is not one. Accepts a date or a Timestamp too, since a
+    grid column configured for months can hand back either."""
+    if value is None:
+        return None
+    if isinstance(value, dt.date):
+        return f"{value.year:04d}-{value.month:02d}"
+    text = str(value).strip()
+    if not re.fullmatch(r"\d{4}-\d{2}", text):
+        return None
+    month = int(text[5:])
+    return text if 1 <= month <= 12 else None
+
+
+def _valid_pct(value) -> tuple[Decimal | None, str | None]:
+    """A minimum-payment percentage, or None and the reason it is not one.
+
+    Blank is rejected rather than read as zero. An empty cell in a grid is someone who has
+    not finished typing, and 0% is not a harmless default for it to mean -- it is 'pay
+    nothing until the term ends', which is a real instruction somebody should have to give
+    deliberately.
+
+    NaN gets its own check and cannot be folded into the blank one: it arrives from an empty
+    `NumberColumn`, and it is *truthy*, so `value or 0` keeps it rather than replacing it.
+    It then passes `< 0` and `> 100` alike -- every comparison with NaN is False -- and a
+    NaN rate turns every figure downstream of it into NaN.
+    """
+    if value is None:
+        return None, "needs a minimum %"
+    try:
+        pct = Decimal(str(value))
+    except (ArithmeticError, ValueError):
+        return None, "the minimum % must be a number"
+    if pct.is_nan():
+        return None, "needs a minimum %"
+    if pct < 0:
+        return None, "cannot be negative"
+    if pct > 100:
+        return None, "cannot be more than 100%"
+    return pct, None
+
+
+def set_card_rate(
+    session: Session, card_id: int, from_period: str, min_payment_pct: Decimal,
+    rate_id: int | None = None,
+) -> Outcome:
+    """Add or amend one minimum-payment rate change.
+
+    Zero is allowed: a card can be told it need pay nothing for a while. Negative is not --
+    it would mean a payment that increases the balance, which is not a repayment schedule.
+    """
+    if session.get(Card, card_id) is None:
+        return Outcome(False, "Unknown card")
+
+    period = _valid_period(from_period)
+    if period is None:
+        return Outcome(False, "The month must be in the form YYYY-MM")
+
+    pct, why = _valid_pct(min_payment_pct)
+    if pct is None:
+        return Outcome(False, f"A minimum payment {why}")
+
+    clash = session.scalars(
+        select(CardRate).where(
+            CardRate.card_id == card_id, CardRate.from_period == period
+        )
+    ).first()
+    if clash is not None and clash.id != rate_id:
+        return Outcome(False, f"This card already has a rate from {period}")
+
+    row = session.get(CardRate, rate_id) if rate_id else None
+    if row is None:
+        row = CardRate(card_id=card_id, from_period=period, min_payment_pct=pct)
+        session.add(row)
+    else:
+        row.card_id = card_id
+        row.from_period = period
+        row.min_payment_pct = pct
+    session.flush()
+    bump_revision(session)
+    return Outcome(True, f"Rate from {period} saved.")
+
+
+def remove_card_rate(session: Session, rate_id: int) -> Outcome:
+    row = session.get(CardRate, rate_id)
+    if row is None:
+        return Outcome(False, "Rate change not found")
+    period = row.from_period
+    session.delete(row)
+    session.flush()
+    bump_revision(session)
+    return Outcome(True, f"Rate change from {period} removed.")
+
+
+def replace_card_rates(session: Session, rows: list[dict]) -> Outcome:
+    """Make the stored rate changes match `rows` exactly -- amend, add and remove in one go.
+
+    Each row is {"id": int | None, "card_id": int, "from_period": str,
+    "min_payment_pct": Decimal}; an id of None is new, and anything stored whose id is
+    absent from `rows` is deleted. The shape an editable grid hands back.
+
+    Validated in full before anything is written, for the same reason as
+    `replace_account_commitments`: one bad row must not leave half the list applied, and
+    rolling back part way is not available -- the caller's `session.begin()` block still
+    tries to commit on the way out.
+    """
+    problems: list[str] = []
+    seen: set[tuple[int, str]] = set()
+    for position, row in enumerate(rows, start=1):
+        card_id = row.get("card_id")
+        card = session.get(Card, int(card_id)) if card_id is not None else None
+        label = card.name if card is not None else f"row {position}"
+        if card is None:
+            problems.append(f"row {position}: unknown card")
+            continue
+
+        period = _valid_period(row.get("from_period"))
+        if period is None:
+            problems.append(f"{label}: needs a month in the form YYYY-MM")
+            continue
+
+        pct, why = _valid_pct(row.get("min_payment_pct"))
+        if pct is None:
+            problems.append(f"{label} from {period}: {why}")
+            continue
+
+        here = (int(card_id), period)
+        if here in seen:
+            problems.append(f"{label}: has two rates from {period}")
+            continue
+        seen.add(here)
+
+    if problems:
+        return Outcome(False, "Nothing saved — " + "; ".join(problems))
+
+    keep = {int(row["id"]) for row in rows if row.get("id") is not None}
+    removed = 0
+    # Deletions first: a month freed by a deletion can then be reused by another row in the
+    # same save without colliding with the record on its way out.
+    for stored in list(session.scalars(select(CardRate))):
+        if stored.id not in keep:
+            session.delete(stored)
+            removed += 1
+    session.flush()
+
+    for row in rows:
+        set_card_rate(
+            session,
+            int(row["card_id"]),
+            row["from_period"],
+            row.get("min_payment_pct"),
+            rate_id=row.get("id"),
+        )
+
+    parts = [f"{len(rows)} rate change(s) saved"]
+    if removed:
+        parts.append(f"{removed} removed")
+    return Outcome(True, ", ".join(parts) + ".")
 
 
 # ---------------------------------------------------------------------- salary inputs
