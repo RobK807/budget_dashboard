@@ -181,6 +181,35 @@ The export covers **transactions only**. A setting, target or payslip changed on
 machine is not in it and needs re-entering after step 2 — the discarded database is still
 there to check against.
 
+**A conflict alongside "Downloaded copy does not match the recorded checksum"** is a
+different thing wearing the same badge, and the reconciliation above is the wrong remedy for
+it. Both messages come from `budget.meta.json` having drifted from the master it sits beside:
+the page reads only the sidecar, so a revision belonging to one push and a file belonging to
+another report as a conflict that never happened. The giveaway is the checksum line — a
+genuine conflict does not produce one.
+
+It happens when **two dashboards are running at once**. Both push after every write, and both
+used to stage through one fixed `budget.db.incoming`, so one could promote what the other had
+uploaded and then record its own revision and checksum beside it. Closing the browser tab does
+not reliably stop a server, so a second one is easy to leave behind.
+
+Staging files are now named per push — `budget.db.incoming.<machine>.<pid>.<clock>` — so two
+pushes can no longer meet. An overlap costs the loser its push, which the revision check
+already handles and reports. Nothing repairs a sidecar that drifted *before* that change:
+
+```
+stop.bat
+python -m budget.repair_sidecar --report
+python -m budget.repair_sidecar
+```
+
+The repair reads the master's own `db_meta` and rewrites the sidecar to describe it — the
+master itself is never written, not even opened through `make_engine`, since connecting runs
+`PRAGMA journal_mode=WAL` and that modifies the header. It refuses on a master that fails its
+integrity check, or on a non-empty `-wal` beside it, and keeps the old sidecar as
+`budget.meta.json.bak`. Afterwards the conflict is gone and any real local work shows as
+pending, to push as usual.
+
 **"This dashboard is older than the database it is pointed at"**, or a sync badge reading
 **"Update needed"**, is not a data problem and no script will fix it. The other machine is
 running newer code, and this one is being kept away from data it would misread rather than
@@ -216,6 +245,7 @@ python -m budget.import_phase5  # seed salary profile, rates, targets, card bill
 python -m budget.seed_pension   # bring the pension history in, once per machine
 python -m budget.seed_commitments  # load the standing payments behind each account target
 python -m budget.merge_category_comments  # fold the category comment into the comment
+python -m budget.repair_sidecar # make budget.meta.json describe the master beside it
 python -m budget.migrate_xlsm --force   # rebuild the database from scratch
 ```
 

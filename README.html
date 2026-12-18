@@ -274,6 +274,30 @@ machine's. To get out of it, on the machine showing the conflict:</p>
 <p>The export covers <strong>transactions only</strong>. A setting, target or payslip changed on that
 machine is not in it and needs re-entering after step 2 — the discarded database is still
 there to check against.</p>
+<p><strong>A conflict alongside "Downloaded copy does not match the recorded checksum"</strong> is a
+different thing wearing the same badge, and the reconciliation above is the wrong remedy for
+it. Both messages come from <code>budget.meta.json</code> having drifted from the master it sits beside:
+the page reads only the sidecar, so a revision belonging to one push and a file belonging to
+another report as a conflict that never happened. The giveaway is the checksum line — a
+genuine conflict does not produce one.</p>
+<p>It happens when <strong>two dashboards are running at once</strong>. Both push after every write, and both
+used to stage through one fixed <code>budget.db.incoming</code>, so one could promote what the other had
+uploaded and then record its own revision and checksum beside it. Closing the browser tab does
+not reliably stop a server, so a second one is easy to leave behind.</p>
+<p>Staging files are now named per push — <code>budget.db.incoming.&lt;machine&gt;.&lt;pid&gt;.&lt;clock&gt;</code> — so two
+pushes can no longer meet. An overlap costs the loser its push, which the revision check
+already handles and reports. Nothing repairs a sidecar that drifted <em>before</em> that change:</p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>stop.bat
+python -m budget.repair_sidecar --report
+python -m budget.repair_sidecar
+</code></pre></div>
+
+<p>The repair reads the master's own <code>db_meta</code> and rewrites the sidecar to describe it — the
+master itself is never written, not even opened through <code>make_engine</code>, since connecting runs
+<code>PRAGMA journal_mode=WAL</code> and that modifies the header. It refuses on a master that fails its
+integrity check, or on a non-empty <code>-wal</code> beside it, and keeps the old sidecar as
+<code>budget.meta.json.bak</code>. Afterwards the conflict is gone and any real local work shows as
+pending, to push as usual.</p>
 <p><strong>"This dashboard is older than the database it is pointed at"</strong>, or a sync badge reading
 <strong>"Update needed"</strong>, is not a data problem and no script will fix it. The other machine is
 running newer code, and this one is being kept away from data it would misread rather than
@@ -301,6 +325,7 @@ python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>budg
 python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>budget.seed_pension<span style="color: #BBB">   </span><span style="color: #60A0B0; font-style: italic"># bring the pension history in, once per machine</span>
 python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>budget.seed_commitments<span style="color: #BBB">  </span><span style="color: #60A0B0; font-style: italic"># load the standing payments behind each account target</span>
 python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>budget.merge_category_comments<span style="color: #BBB">  </span><span style="color: #60A0B0; font-style: italic"># fold the category comment into the comment</span>
+python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>budget.repair_sidecar<span style="color: #BBB"> </span><span style="color: #60A0B0; font-style: italic"># make budget.meta.json describe the master beside it</span>
 python<span style="color: #BBB"> </span>-m<span style="color: #BBB"> </span>budget.migrate_xlsm<span style="color: #BBB"> </span>--force<span style="color: #BBB">   </span><span style="color: #60A0B0; font-style: italic"># rebuild the database from scratch</span>
 </code></pre></div>
 

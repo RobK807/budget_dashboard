@@ -30,7 +30,8 @@ a refusal you can reconcile.
 
 ```
 VACUUM INTO snapshot → integrity_check + sha256 → re-check master revision
-   → upload as budget.db.incoming → verify sha256 → promote (old → .bak) → write sidecar
+   → upload as budget.db.incoming.<machine>.<pid> → verify sha256 → promote (old → .bak)
+   → write sidecar
 ```
 
 `VACUUM INTO` rather than a file copy, because copying a live SQLite database can capture a

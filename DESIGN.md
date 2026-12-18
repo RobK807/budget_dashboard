@@ -564,9 +564,9 @@ push():
   3. snapshot          VACUUM INTO %TEMP%\budget_push.db     # clean, not a live-file copy
   4. verify            PRAGMA integrity_check + sha256 of snapshot
   5. re-check          re-read NAS meta; nas_revision != base_revision -> CONFLICT, abort
-  6. upload            copy snapshot -> K:\...\budget.db.incoming
+  6. upload            copy snapshot -> K:\...\budget.db.incoming.<machine>.<pid>.<clock>
   7. verify upload     sha256 of the uploaded file matches step 4
-  8. promote           budget.db -> budget.db.bak ; budget.db.incoming -> budget.db
+  8. promote           budget.db -> budget.db.bak ; that upload -> budget.db
   9. publish           write budget.meta.json ; release lock
  10. local             pushed_revision = base_revision = revision
 ```
@@ -575,6 +575,12 @@ Steps 6–8 mean a dropped connection never leaves a truncated master — the li
 replaced once a complete, verified copy is sitting beside it, and `.bak` gives a free one-generation
 rollback. Step 7 is what catches silent SMB write corruption. Step 3 uses `VACUUM INTO` rather than
 a file copy so the snapshot is transactionally consistent even if the app is mid-write.
+
+Steps 3 and 6 name their files **per push**. Fixed names made steps 7 and 8 a pair that could be
+split: a second push arriving in between replaced the file step 7 had verified, so step 8 promoted
+bytes nobody had checked and step 9 then described them with the wrong checksum. Both files were
+well-formed afterwards and only disagreed with each other, which no later step looks for. Two
+dashboards on one machine is enough to cause it.
 
 **The invariant that matters: never clear the dirty flag unless the push verified end-to-end.**
 Every failure path below leaves `pushed_revision` untouched, so the next trigger retries.

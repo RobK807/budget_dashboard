@@ -945,3 +945,183 @@ class TestDiscardingLocalChanges:
 
         assert sync.pull(db_path=local, discard_local=True).ok
         assert list(local.parent.glob("*.discarded-*.db")) == []
+
+
+class TestStagingIsPerPush:
+    """Both staging paths used to be fixed names, shared by every push from everywhere.
+
+    Two dashboards at once is the ordinary way that bites. The failure it produced was not a
+    crash: the master was promoted from one push while the sidecar was written by another,
+    leaving two well-formed files describing different things. Nothing downstream detects it,
+    because the page reads only the sidecar -- so these pin the prevention.
+    """
+
+    def uploads(self, monkeypatch, nas):
+        """Record where each push copies its snapshot to inside the NAS folder."""
+        seen = []
+        real = sync.shutil.copy2
+
+        def spy(src, dst, *a, **kw):
+            if sync.Path(dst).parent == nas:
+                seen.append(sync.Path(dst).name)
+            return real(src, dst, *a, **kw)
+
+        monkeypatch.setattr(sync.shutil, "copy2", spy)
+        return seen
+
+    def test_two_pushes_do_not_stage_through_the_same_file(
+        self, session, local, nas, monkeypatch
+    ):
+        seen = self.uploads(monkeypatch, nas)
+
+        add_one(session)
+        session.commit()
+        assert sync.push(session, local).ok
+        add_one(session, "20.00")
+        session.commit()
+        assert sync.push(session, local).ok
+
+        assert len(seen) == 2
+        assert seen[0] != seen[1], "both pushes uploaded through the same name"
+        assert all(name.startswith(sync.INCOMING + ".") for name in seen)
+
+    def test_the_token_carries_the_machine_and_distinguishes_calls(self):
+        first, second = sync._push_token(), sync._push_token()
+        assert first.startswith(sync.machine_name() + ".")
+        assert first != second
+
+    def test_a_successful_push_leaves_no_upload_behind(self, session, local, nas):
+        add_one(session)
+        session.commit()
+        assert sync.push(session, local).ok
+
+        assert list(nas.glob(sync.INCOMING + "*")) == []
+
+    def test_a_failed_upload_leaves_no_litter(self, session, local, nas, monkeypatch):
+        """The old code unlinked on this one path by hand. With a name per push, anything
+        not cleared is a file nothing will ever reuse."""
+        add_one(session)
+        session.commit()
+        # A different answer each call, so the snapshot's digest and the upload's disagree
+        # exactly as a truncated transfer would make them.
+        answers = iter(["snapshot-digest", "upload-digest"])
+        monkeypatch.setattr(sync, "_sha256", lambda p: next(answers))
+
+        result = sync.push(session, local)
+
+        assert not result.ok
+        assert list(nas.glob(sync.INCOMING + "*")) == []
+        assert not (nas / sync.MASTER).exists()
+
+    def test_a_push_that_overlaps_another_still_matches_its_sidecar(
+        self, session, local, nas, tmp_path, monkeypatch
+    ):
+        """The original failure, reproduced: a second machine pushes in the window between
+        this one's upload and its promote.
+
+        With one fixed upload name the second push overwrote the first's staged file, so the
+        promote moved bytes this push had never verified into place and then described them
+        with its own checksum. Here the two uploads cannot meet, so whatever else the overlap
+        costs -- the loser's revision is refused later, which is the revision check's job --
+        the master and the sidecar still describe the same file.
+        """
+        add_one(session)
+        session.commit()
+        assert sync.push(session, local).ok
+
+        # A second machine: its own file, its own session, built from the master it would
+        # have pulled. Taken from the NAS rather than copied off this machine's live file,
+        # whose committed rows are still partly in its -wal.
+        other_path = tmp_path / "other-machine.db"
+        sync.shutil.copy2(nas / sync.MASTER, other_path)
+        other_engine = make_engine(other_path)
+        other = make_session_factory(other_engine)()
+
+        real = sync.shutil.copy2
+        overlapped = []
+
+        def spy(src, dst, *a, **kw):
+            result = real(src, dst, *a, **kw)
+            if sync.Path(dst).parent == nas and not overlapped:
+                overlapped.append(sync.Path(dst).name)
+                sync.push(other, other_path, force=True)
+            return result
+
+        monkeypatch.setattr(sync.shutil, "copy2", spy)
+        try:
+            add_one(session, "30.00")
+            session.commit()
+            assert sync.push(session, local).ok
+        finally:
+            other.close()
+            other_engine.dispose()
+
+        assert overlapped, "the overlap never happened, so this proves nothing"
+        master = nas / sync.MASTER
+        meta = json.loads((nas / sync.META).read_text(encoding="utf-8"))
+        assert meta["sha256"] == sync._sha256(master)
+        assert meta["revision"] == sync._read_counters(master).revision
+
+    def test_the_master_and_the_sidecar_agree_after_a_push(self, session, local, nas):
+        """The invariant the drift broke, stated directly: the sidecar describes the file
+        beside it, by checksum and by the revision recorded inside it."""
+        add_one(session)
+        session.commit()
+        assert sync.push(session, local).ok
+
+        master = nas / sync.MASTER
+        meta = json.loads((nas / sync.META).read_text(encoding="utf-8"))
+        assert meta["sha256"] == sync._sha256(master)
+        assert meta["revision"] == sync._read_counters(master).revision
+
+
+class TestSweepingAbandonedUploads:
+    def stale(self, path):
+        old = (dt.datetime.now() - dt.timedelta(hours=3)).timestamp()
+        path.write_bytes(b"abandoned")
+        import os
+        os.utime(path, (old, old))
+        return path
+
+    def test_this_machine_s_abandoned_upload_is_cleared(self, nas):
+        mine = self.stale(nas / f"{sync.INCOMING}.{sync.machine_name()}.999.010203040506")
+
+        sync._sweep_stale_uploads(nas)
+
+        assert not mine.exists()
+
+    def test_a_file_left_by_the_old_fixed_name_scheme_is_cleared(self, nas):
+        legacy = self.stale(nas / sync.INCOMING)
+
+        sync._sweep_stale_uploads(nas)
+
+        assert not legacy.exists()
+
+    def test_another_machine_s_upload_is_left_alone(self, nas):
+        """It may be seconds from being promoted, and this machine cannot tell."""
+        theirs = self.stale(nas / f"{sync.INCOMING}.SOMEONE-ELSE.4.010203040506")
+
+        sync._sweep_stale_uploads(nas)
+
+        assert theirs.exists()
+
+    def test_an_upload_still_in_flight_is_left_alone(self, nas):
+        fresh = nas / f"{sync.INCOMING}.{sync.machine_name()}.999.010203040506"
+        fresh.write_bytes(b"in flight")
+
+        sync._sweep_stale_uploads(nas)
+
+        assert fresh.exists()
+
+    def test_the_master_is_never_swept(self, nas):
+        """`budget.db` and `budget.db.bak` do not match the upload prefix, but the glob is
+        close enough to them that it is worth saying so out loud."""
+        master = self.stale(nas / sync.MASTER)
+        backup = self.stale(nas / sync.BACKUP)
+
+        sync._sweep_stale_uploads(nas)
+
+        assert master.exists() and backup.exists()
+
+    def test_an_unreadable_share_does_not_fail_the_push(self, tmp_path):
+        sync._sweep_stale_uploads(tmp_path / "never" / "mounted")  # must not raise

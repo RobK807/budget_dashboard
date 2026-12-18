@@ -18,6 +18,12 @@ different schemas is a real state, and it used to report as a plain "In sync".
 Pushes are staged -- snapshot, verify, upload beside the master, verify again, then promote
 -- so a dropped connection can never leave a truncated master. The invariant throughout is
 that `pushed_revision` only advances after a push has verified end to end.
+
+Staging files are named per push (`_push_token`), which the first version of this got wrong:
+two fixed names meant concurrent pushes staged through the same two files, and the master
+could end up promoted from one push while the sidecar described another. Nothing detects
+that afterwards -- the page reads only the sidecar -- so it is prevented here rather than
+reported later.
 """
 
 from __future__ import annotations
@@ -42,9 +48,15 @@ from budget.schema import SCHEMA_VERSION, stored_version
 
 MASTER = "budget.db"
 BACKUP = "budget.db.bak"
+# A *prefix*, not a filename: every push appends a token of its own -- see `_push_token`.
 INCOMING = "budget.db.incoming"
 META = "budget.meta.json"
 LOCK = "budget.lock"
+
+# How long an upload has to sit untouched before it counts as abandoned rather than in
+# flight. A push takes seconds; an hour is slow enough to be certain and short enough that
+# litter does not accumulate.
+STALE_UPLOAD_AFTER = dt.timedelta(hours=1)
 
 ONLINE, OFFLINE, CONFLICT = "online", "offline", "conflict"
 
@@ -331,6 +343,51 @@ def _integrity_ok(path: Path) -> bool:
         engine.dispose()
 
 
+def _push_token() -> str:
+    """What makes one push's staging files its own.
+
+    Both staging paths used to be fixed names -- `budget.push.tmp` locally and
+    `budget.db.incoming` on the NAS -- shared by every push from everywhere. Two dashboards
+    running at once is the ordinary way that bites, and closing the browser tab does not
+    reliably stop a server, so a second one is easy to leave behind. Two pushes then write
+    the same two files, and the interleavings are all bad: one verifies an upload the other
+    has already replaced, or promotes a file it did not write, and the master and the sidecar
+    end up describing different pushes. That drift is invisible from the Sync page, which
+    reads only the sidecar, and it refuses both push and pull -- see `budget/repair_sidecar.py`.
+
+    The machine and the process are what tell concurrent pushes apart. The clock reading is
+    for pid reuse, which over days is not rare.
+    """
+    return f"{machine_name()}.{os.getpid()}.{dt.datetime.now():%H%M%S%f}"
+
+
+def _sweep_stale_uploads(directory: Path) -> None:
+    """Remove this machine's abandoned uploads.
+
+    Unique names trade one failure for a smaller one: a crashed push no longer leaves a file
+    the next push silently reuses, it leaves one nothing will ever touch again. Swept rather
+    than left, but carefully -- only this machine's, and only once far too old to be in
+    flight, because another machine's upload may be seconds from being promoted. The bare
+    legacy name is included, so a file left by the old scheme is cleared once too.
+
+    Never fatal: a share that blinks is not a reason to fail a push that has not started.
+    """
+    cutoff = dt.datetime.now() - STALE_UPLOAD_AFTER
+    mine = f"{INCOMING}.{machine_name()}."
+    try:
+        candidates = list(directory.glob(f"{INCOMING}*"))
+    except OSError:
+        return
+    for path in candidates:
+        if path.name != INCOMING and not path.name.startswith(mine):
+            continue
+        try:
+            if dt.datetime.fromtimestamp(path.stat().st_mtime) < cutoff:
+                path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def _write_meta(revision: int, digest: str, schema_version: int) -> None:
     (nas_dir() / META).write_text(
         json.dumps(
@@ -413,7 +470,12 @@ def push(session: Session, db_path: Path | None = None, force: bool = False) -> 
 
     directory = nas_dir()
     directory.mkdir(parents=True, exist_ok=True)
-    staging = db_path.with_name("budget.push.tmp")
+    # One token for both staging files, so a push's local snapshot and its upload are
+    # recognisably the same push when something goes wrong and they are looked at by hand.
+    token = _push_token()
+    staging = db_path.with_name(f"budget.push.{token}.tmp")
+    incoming = directory / f"{INCOMING}.{token}"
+    _sweep_stale_uploads(directory)
 
     detail = []
     try:
@@ -433,10 +495,8 @@ def push(session: Session, db_path: Path | None = None, force: bool = False) -> 
                     f"Conflict: master moved to revision {recheck.revision} while preparing.",
                 )
 
-        incoming = directory / INCOMING
         shutil.copy2(staging, incoming)
         if _sha256(incoming) != digest:
-            incoming.unlink(missing_ok=True)
             return Result(False, "Upload did not verify. The master is untouched.")
         detail.append("upload verified")
 
@@ -465,6 +525,12 @@ def push(session: Session, db_path: Path | None = None, force: bool = False) -> 
         return Result(False, f"Push failed: {exc}", detail)
     finally:
         _discard(staging)
+        # A named-per-push upload that was never promoted is this push's litter to clear.
+        # After a successful promote it has already been renamed away, so this is a no-op.
+        try:
+            incoming.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 # ------------------------------------------------------------------------------ pull
