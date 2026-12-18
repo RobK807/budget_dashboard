@@ -65,8 +65,8 @@ revision has moved away from the <code>base_revision</code> this machine pulled.
 lock slipped or force-taken loses a machine's work silently; with it, the same slip becomes
 a refusal you can reconcile.</p>
 <p><strong>Pushes are staged</strong>, so a dropped connection cannot leave a truncated master:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>VACUUM<span style="color: #BBB"> </span>INTO<span style="color: #BBB"> </span>snapshot<span style="color: #BBB"> </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span>integrity_check<span style="color: #BBB"> </span><span style="color: #666">+</span><span style="color: #BBB"> </span>sha256<span style="color: #BBB"> </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span>re<span style="color: #666">-</span>check<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">master</span><span style="color: #BBB"> </span>revision
-<span style="color: #BBB">   </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span>upload<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">as</span><span style="color: #BBB"> </span>budget<span style="color: #666">.</span>db<span style="color: #666">.</span>incoming<span style="color: #BBB"> </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span>verify<span style="color: #BBB"> </span>sha256<span style="color: #BBB"> </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span>promote<span style="color: #BBB"> </span>(old<span style="color: #BBB"> </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span><span style="color: #666">.</span>bak)<span style="color: #BBB"> </span><span style="border: 1px solid #F00">→</span><span style="color: #BBB"> </span>write<span style="color: #BBB"> </span>sidecar
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>VACUUM INTO snapshot → integrity_check + sha256 → re-check master revision
+   → upload as budget.db.incoming → verify sha256 → promote (old → .bak) → write sidecar
 </code></pre></div>
 
 <p><code>VACUUM INTO</code> rather than a file copy, because copying a live SQLite database can capture a
@@ -147,7 +147,7 @@ first run, on a machine with nothing to fall back on.</p>
 <p>Phase 3 — settings CRUD for accounts, categories and classifications, which is where
 effective dating finally replaces <code>update_months</code> in the interface as well as the schema.
 Then Phase 4 for projections, salary, cards and cycling.</p>
-<p class="generated">Generated from <code>PHASE2B_NOTES.md</code> on 12 September 2026
+<p class="generated">Generated from <code>PHASE2B_NOTES.md</code> on 18 December 2026
  — <code>python -m budget.render_docs</code> to refresh.</p>
 </body>
 </html>

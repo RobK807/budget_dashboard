@@ -142,8 +142,8 @@ the workbook's own placeholder.</p>
 <h2 id="two-things-the-workbook-did-that-the-design-had-wrong">Two things the workbook did that the design had wrong</h2>
 <p><strong>Income and spend are not netted.</strong> <code>New_entry</code> sends a credit to column C and a debit to
 column E:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="color: #007020; font-weight: bold">If</span><span style="color: #BBB"> </span><span style="color: #BB60D5">k</span><span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span><span style="color: #40A070">1</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">Then</span><span style="color: #BBB"> </span><span style="color: #BB60D5">Selection</span>.<span style="color: #BB60D5">Offset</span><span style="color: #517918">(</span><span style="color: #40A070">0</span>,<span style="color: #BBB"> </span><span style="color: #40A070">1</span><span style="color: #517918">)</span><span style="color: #BBB">             </span><span style="border: 1px solid #F00">&#39; C, Income</span>
-<span style="color: #007020; font-weight: bold">Else</span><span style="color: #BBB">          </span><span style="color: #BB60D5">Selection</span>.<span style="color: #BB60D5">Offset</span><span style="color: #517918">(</span><span style="color: #40A070">0</span>,<span style="color: #BBB"> </span><span style="color: #BB60D5">intColReduced</span><span style="color: #517918">)</span><span style="color: #BBB"> </span><span style="border: 1px solid #F00">&#39; E, Total Spent</span>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>If k = 1 Then Selection.Offset(0, 1)             ' C, Income
+Else          Selection.Offset(0, intColReduced) ' E, Total Spent
 </code></pre></div>
 
 <p>So a category with <code>spend_type = 'All'</code> — <code>Other</code>, <code>Going Out</code>, <code>Band</code> — accumulates both
@@ -229,7 +229,7 @@ year-end projections coming in Phase 4.</p>
 <code>Budget.income</code> is worth folding into whichever comes first.</p>
 <p>See <a href="README.md">README.md</a> for setting the project up on a second machine — note that until
 Phase 2b lands, each machine keeps its own separate database.</p>
-<p class="generated">Generated from <code>PHASE1_NOTES.md</code> on 12 September 2026
+<p class="generated">Generated from <code>PHASE1_NOTES.md</code> on 18 December 2026
  — <code>python -m budget.render_docs</code> to refresh.</p>
 </body>
 </html>

@@ -47,9 +47,9 @@
 database is deliberately more accurate than the workbook (finding 2).</p>
 <p>Schema, importer and reconciliation are built and running against
 <code>K:\Private\Finance\Budget 26-27.xlsm</code>. The workbook is only ever opened read-only.</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>python<span style="color: #BBB"> </span><span style="color: #666">-</span>m<span style="color: #BBB"> </span>budget.migrate_xlsm<span style="color: #BBB"> </span><span style="color: #666">--</span>force<span style="color: #BBB">     </span><span style="border: 1px solid #F00">#</span><span style="color: #BBB"> </span>workbook<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>SQLite
-python<span style="color: #BBB"> </span><span style="color: #666">-</span>m<span style="color: #BBB"> </span>budget.reconcile<span style="color: #BBB">                </span><span style="border: 1px solid #F00">#</span><span style="color: #BBB"> </span>the<span style="color: #BBB"> </span>acceptance<span style="color: #BBB"> </span>gate
-python<span style="color: #BBB"> </span><span style="color: #666">-</span>m<span style="color: #BBB"> </span>pytest<span style="color: #BBB"> </span>tests<span style="color: #BBB"> </span><span style="color: #666">-</span>q<span style="color: #BBB">                 </span><span style="border: 1px solid #F00">#</span><span style="color: #BBB"> </span><span style="color: #40A070">18</span><span style="color: #BBB"> </span>passing
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>python -m budget.migrate_xlsm --force     # workbook -&gt; SQLite
+python -m budget.reconcile                # the acceptance gate
+python -m pytest tests -q                 # 18 passing
 </code></pre></div>
 
 <p>Database: <code>%LOCALAPPDATA%\BudgetDashboard\budget.db</code> (deliberately outside the repo).</p>
@@ -198,7 +198,7 @@ None is a blanket rule, so the prior-year backfill cannot inherit them.</p>
 <p>Gate passed. Phase 1 (read-only Overview / Month / Transactions) can start.</p>
 <p>One outstanding item for you: the <code>Claude</code> category is filed under grouping <code>Other</code> and
 should be reassigned — most likely <code>Regular outgoings</code>.</p>
-<p class="generated">Generated from <code>PHASE0_FINDINGS.md</code> on 12 September 2026
+<p class="generated">Generated from <code>PHASE0_FINDINGS.md</code> on 18 December 2026
  — <code>python -m budget.render_docs</code> to refresh.</p>
 </body>
 </html>

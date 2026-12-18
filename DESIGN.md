@@ -689,15 +689,13 @@ Two additions, both cheap, both needed *before* first use — retrofitting them 
 has occurred is painful:
 
 1. **A sync identity on every mergeable row.** Integer primary keys collide: the laptop's `txn`
-   739 and the desktop's `txn` 739 are different transactions. Add alongside the integer PK:
+    739 and the desktop's `txn` 739 are different transactions. Add alongside the integer PK:
 
-   ```sql
-   uid TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16))))
-   ```
+        uid TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16))))
 
-   The integer PK stays for joins and readability; `uid` is the merge identity. Applies to `txn`,
-   `cycling_day`, `cycling_outgoing`, and the reference tables (so their uids are stable from
-   migration onward).
+    The integer PK stays for joins and readability; `uid` is the merge identity. Applies to `txn`,
+    `cycling_day`, `cycling_outgoing`, and the reference tables (so their uids are stable from
+    migration onward).
 
 2. **A local copy of the common ancestor** — `budget.base.db`, a snapshot of exactly what was last
    pulled, kept beside the working database. Without it you cannot distinguish *"the laptop added

@@ -100,45 +100,50 @@ after every write. To get started:</p>
 <ol>
 <li>
 <p><strong>Install Python 3.11+</strong> if it is not already there, and get the project folder across
-   (git clone, or copy the folder — but not <code>.venv</code>).</p>
+    (git clone, or copy the folder — but not <code>.venv</code>).</p>
 </li>
 <li>
 <p><strong>Open a terminal in the project folder</strong>, and stay there for everything below. Every
-   command from here on is relative to it — <code>.venv</code> is created in whichever directory you
-   happen to be in, and <code>.venv\Scripts\python.exe</code> only resolves from the project root:</p>
+    command from here on is relative to it — <code>.venv</code> is created in whichever directory you
+    happen to be in, and <code>.venv\Scripts\python.exe</code> only resolves from the project root:</p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>cd path\to\budget_dashboard
+</code></pre></div>
+
+<p>In Explorer, Shift-right-click the folder and choose <em>Open in Terminal</em>, or type <code>cmd</code>
+into the address bar.</p>
+</li>
+<li>
+<p><strong>Create the environment:</strong></p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>Get the database.</strong> Once the laptop has pushed, the desktop should <strong>pull</strong> rather than
+    migrate — double-click <code>restore.bat</code>, or run the app, open <strong>Manage → Sync</strong> and press
+    <strong>Pull now</strong>. That guarantees both machines are on the same revision, which re-running the
+    migration would not.</p>
+<p>Only if no master exists yet:</p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>.venv\Scripts\python.exe -m budget.migrate_xlsm
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>Check it:</strong></p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>.venv\Scripts\python.exe -m budget.reconcile
+.venv\Scripts\python.exe -m pytest tests -q
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>Run it:</strong></p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>.venv\Scripts\python.exe -m streamlit run app.py
+</code></pre></div>
+
+<p>Then open <a href="http://127.0.0.1:8501">http://127.0.0.1:8501</a>.</p>
 </li>
 </ol>
-<p><code>bash
-   cd path\to\budget_dashboard</code></p>
-<p>In Explorer, Shift-right-click the folder and choose <em>Open in Terminal</em>, or type <code>cmd</code>
-   into the address bar.</p>
-<ol start="3">
-<li><strong>Create the environment:</strong></li>
-</ol>
-<p><code>bash
-   python -m venv .venv
-   .venv\Scripts\python.exe -m pip install -r requirements.txt</code></p>
-<ol start="4">
-<li><strong>Get the database.</strong> Once the laptop has pushed, the desktop should <strong>pull</strong> rather than
-   migrate — double-click <code>restore.bat</code>, or run the app, open <strong>Manage → Sync</strong> and press
-   <strong>Pull now</strong>. That guarantees both machines are on the same revision, which re-running the
-   migration would not.</li>
-</ol>
-<p>Only if no master exists yet:</p>
-<p><code>bash
-   .venv\Scripts\python.exe -m budget.migrate_xlsm</code></p>
-<ol start="5">
-<li><strong>Check it:</strong></li>
-</ol>
-<p><code>bash
-   .venv\Scripts\python.exe -m budget.reconcile
-   .venv\Scripts\python.exe -m pytest tests -q</code></p>
-<ol start="6">
-<li><strong>Run it:</strong></li>
-</ol>
-<p><code>bash
-   .venv\Scripts\python.exe -m streamlit run app.py</code></p>
-<p>Then open <a href="http://127.0.0.1:8501">http://127.0.0.1:8501</a>.</p>
 <p>If <code>K:</code> is mapped to a different letter on the desktop, set <code>BUDGET_WORKBOOK_PATH</code> rather
 than editing code. Every path is resolved in <a href="budget/config.py">budget/config.py</a> and can be
 overridden by environment variable:</p>
@@ -167,8 +172,8 @@ overridden by environment variable:</p>
 <h2 id="launching-it">Launching it</h2>
 <p><strong>Closing the browser tab closes the dashboard</strong>, and the console window with it. The window
 prints what it is waiting for:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="color: #BBB">  </span><span style="color: #666">[</span>dashboard<span style="color: #666">]</span><span style="color: #BBB"> </span>will<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">close</span><span style="color: #BBB"> </span>this<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">window</span><span style="color: #BBB"> </span><span style="color: #40A070">15</span>s<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">after</span><span style="color: #BBB"> </span>the<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">last</span><span style="color: #BBB"> </span>browser<span style="color: #BBB"> </span>tab<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">is</span><span style="color: #BBB"> </span>closed.
-<span style="color: #BBB">  </span><span style="color: #666">[</span>dashboard<span style="color: #666">]</span><span style="color: #BBB"> </span>browser<span style="color: #BBB"> </span>closed;<span style="color: #BBB"> </span>stopping<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">in</span><span style="color: #BBB"> </span><span style="color: #40A070">15</span>s<span style="color: #BBB"> </span>unless<span style="color: #BBB"> </span>you<span style="color: #BBB"> </span>come<span style="color: #BBB"> </span>back.
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>  [dashboard] will close this window 15s after the last browser tab is closed.
+  [dashboard] browser closed; stopping in 15s unless you come back.
 </code></pre></div>
 
 <p>If it does not close, <strong>something is still connected</strong> — most often the dashboard open in a
@@ -185,18 +190,24 @@ does not appear, for the shortcut either. The way round it is to point a shortcu
 <code>cmd.exe</code>, which <strong>is</strong> a program, and hand it the batch file as an argument.</p>
 <ol>
 <li>Right-click <code>budget.bat</code> → <em>Show more options</em> → <em>Create shortcut</em>. A
-   <code>budget.bat - Shortcut</code> appears beside it.</li>
+    <code>budget.bat - Shortcut</code> appears beside it.</li>
 <li>Right-click that shortcut → <em>Properties</em>.</li>
-<li>Set <strong>Target</strong> to, with your own path:</li>
-</ol>
-<p><code>cmd.exe /c "C:\Users\you\PycharmProjects\budget_dashboard\budget.bat"</code></p>
-<ol start="4">
-<li>Set <strong>Start in</strong> to the project folder itself:</li>
-</ol>
-<p><code>C:\Users\you\PycharmProjects\budget_dashboard</code></p>
-<ol start="5">
-<li><em>Change Icon</em> if you like — <code>%SystemRoot%\System32\imageres.dll</code> holds the stock set.
-   The default is the cmd icon, which is indistinguishable from a terminal on the taskbar.</li>
+<li>
+<p>Set <strong>Target</strong> to, with your own path:</p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>cmd.exe /c "C:\Users\you\PycharmProjects\budget_dashboard\budget.bat"
+</code></pre></div>
+
+</li>
+<li>
+<p>Set <strong>Start in</strong> to the project folder itself:</p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>C:\Users\you\PycharmProjects\budget_dashboard
+</code></pre></div>
+
+</li>
+<li>
+<p><em>Change Icon</em> if you like — <code>%SystemRoot%\System32\imageres.dll</code> holds the stock set.
+    The default is the cmd icon, which is indistinguishable from a terminal on the taskbar.</p>
+</li>
 <li><em>Apply</em>, then right-click the shortcut again → <em>Pin to taskbar</em>.</li>
 </ol>
 <p>Rename it to something like <strong>Budget</strong> first: the pin keeps whatever name the shortcut had.</p>
@@ -255,8 +266,8 @@ machine's. To get out of it, on the machine showing the conflict:</p>
 <ol>
 <li><strong>Manage → Sync → Conflict</strong> — download the local-only transactions as CSV.</li>
 <li>Open <strong>I have the export — discard these changes and pull</strong>, tick the confirmation, and
-   pull. The current database is <em>moved aside</em>, not deleted, as
-   <code>budget.discarded-&lt;timestamp&gt;.db</code> beside the live one.</li>
+    pull. The current database is <em>moved aside</em>, not deleted, as
+    <code>budget.discarded-&lt;timestamp&gt;.db</code> beside the live one.</li>
 <li><strong>Record → Import</strong> — feed the CSV back in. It arrives as its own undoable batch.</li>
 <li>Push.</li>
 </ol>
@@ -380,8 +391,8 @@ numeric, so it stays at <code>%.2f</code> with the unit in the label.</p>
 <p>Without <code>ui.money_axis</code>, Plotly's default SI notation draws £10,000 as <code>10.00000k</code>.</p>
 <p><strong>Never chain a second <code>.format()</code> onto a Styler.</strong> A non-money column that needs its own
 format goes through the same call:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>ui<span style="color: #666">.</span>money_table(df, [<span style="color: #4070A0">&quot;credit_limit&quot;</span>], formats<span style="color: #666">=</span>{<span style="color: #4070A0">&quot;min_pct&quot;</span>: <span style="color: #4070A0">&quot;</span><span style="color: #70A0D0; font-style: italic">{:,.2f}</span><span style="color: #4070A0">&quot;</span>})   <span style="color: #60A0B0; font-style: italic"># right</span>
-ui<span style="color: #666">.</span>money_table(df, [<span style="color: #4070A0">&quot;credit_limit&quot;</span>])<span style="color: #666">.</span>format({<span style="color: #4070A0">&quot;Minimum %&quot;</span>: <span style="color: #4070A0">&quot;</span><span style="color: #70A0D0; font-style: italic">{:.2f}</span><span style="color: #4070A0">&quot;</span>})   <span style="color: #60A0B0; font-style: italic"># silently wrong</span>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>ui<span style="color: #666">.</span>money_table(df, [<span style="color: #4070A0">"credit_limit"</span>], formats<span style="color: #666">=</span>{<span style="color: #4070A0">"min_pct"</span>: <span style="color: #4070A0">"</span><span style="color: #70A0D0; font-style: italic">{:,.2f}</span><span style="color: #4070A0">"</span>})   <span style="color: #60A0B0; font-style: italic"># right</span>
+ui<span style="color: #666">.</span>money_table(df, [<span style="color: #4070A0">"credit_limit"</span>])<span style="color: #666">.</span>format({<span style="color: #4070A0">"Minimum %"</span>: <span style="color: #4070A0">"</span><span style="color: #70A0D0; font-style: italic">{:.2f}</span><span style="color: #4070A0">"</span>})   <span style="color: #60A0B0; font-style: italic"># silently wrong</span>
 </code></pre></div>
 
 <p><code>Styler.format</code> with no <code>subset</code> walks <em>every</em> column and assigns a display function to each,
@@ -481,7 +492,7 @@ both at once: a pot being paid into is indistinguishable from a pot that is grow
 dividing this valuation by the last one reports every contribution as a gain. So a pension is
 stored as two things that are never mixed — <code>pension_valuation</code>, what a statement said on a
 day, and <code>pension_contribution</code>, the money that moved — and every figure on the page is:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="color: #007020; font-weight: bold">return</span><span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span><span style="color: #BB60D5">value</span><span style="color: #BBB"> </span><span style="color: #BB60D5">at</span><span style="color: #BBB"> </span><span style="color: #BB60D5">the</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">end</span><span style="color: #BBB"> </span><span style="color: #666">/</span><span style="color: #BBB"> </span><span style="color: #517918">(</span><span style="color: #BB60D5">value</span><span style="color: #BBB"> </span><span style="color: #BB60D5">at</span><span style="color: #BBB"> </span><span style="color: #BB60D5">the</span><span style="color: #BBB"> </span><span style="color: #BB60D5">start</span><span style="color: #BBB"> </span><span style="color: #666">+</span><span style="color: #BBB"> </span><span style="color: #BB60D5">net</span><span style="color: #BBB"> </span><span style="color: #BB60D5">money</span><span style="color: #BBB"> </span><span style="color: #BB60D5">in</span><span style="color: #517918">)</span><span style="color: #BBB"> </span><span style="color: #666">-</span><span style="color: #BBB"> </span><span style="color: #40A070">1</span>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>return = value at the end / (value at the start + net money in) - 1
 </code></pre></div>
 
 <p>Over the gap between two valuations that is the period return; from the first valuation to
@@ -658,51 +669,51 @@ before. A period is only ever right to the month and cannot express that; the in
 tracker worked around it by splitting April into two hand-labelled rows. Reach for the date
 version whenever the thing being grouped has a date of its own.</p>
 <h2 id="layout">Layout</h2>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>app<span style="color: #666">.</span>py                  Streamlit entrypoint <span style="color: #007020; font-weight: bold">and</span> navigation
-views<span style="color: #666">/</span>
-  summary<span style="color: #666">.</span>py            Summary <span style="color: #666">--</span> the year at a glance, account targets, privacy switch
-  month<span style="color: #666">.</span>py              Month <span style="color: #666">--</span> balances, budget, daily spend, cards outstanding
-  transactions<span style="color: #666">.</span>py       Transactions <span style="color: #666">--</span> filtered ledger, remove <span style="color: #007020; font-weight: bold">and</span> restore
-  add<span style="color: #666">.</span>py                Add a single transaction
-  import_page<span style="color: #666">.</span>py        Bank files, bulk <span style="color: #007020; font-weight: bold">import</span><span style="color: #BBB"> </span><span style="color: #0E84B5; font-weight: bold">with</span> validation, preview <span style="color: #007020; font-weight: bold">and</span> undo
-  cycling_record<span style="color: #666">.</span>py     Record a ride <span style="color: #007020; font-weight: bold">or</span> a running cost
-  settings_page<span style="color: #666">.</span>py      Reference data <span style="color: #007020; font-weight: bold">and</span> every periodic parameter
-  sync_page<span style="color: #666">.</span>py          Push, pull, offline checkout, reconciliation
-  trends_page<span style="color: #666">.</span>py        Cumulative position, rollover <span style="color: #007020; font-weight: bold">and</span> projections
-  projections_page<span style="color: #666">.</span>py   Projected against actual spend, <span style="color: #007020; font-weight: bold">and</span> planning a month
-  savings_page<span style="color: #666">.</span>py       Savings <span style="color: #007020; font-weight: bold">and</span> investments against target
-  salary_page<span style="color: #666">.</span>py        Payslips, the PAYE<span style="color: #666">/</span>NI model, the tax year to date, what <span style="color: #007020; font-weight: bold">is</span> left
-  pension_page<span style="color: #666">.</span>py       Pension pots, growth against what was paid <span style="color: #007020; font-weight: bold">in</span>, <span style="color: #007020; font-weight: bold">and</span> entry
-  cards_page<span style="color: #666">.</span>py         Balance<span style="color: #666">-</span>transfer amortisation
-  cycling_page<span style="color: #666">.</span>py       Fares saved against running costs
-budget<span style="color: #666">/</span>
-  validation<span style="color: #666">.</span>py         transaction rules
-  service<span style="color: #666">.</span>py            write operations
-  reference<span style="color: #666">.</span>py          CRUD <span style="color: #007020; font-weight: bold">for</span> reference data <span style="color: #007020; font-weight: bold">and</span> periodic parameters
-  importer<span style="color: #666">.</span>py           parsing pasted <span style="color: #007020; font-weight: bold">or</span> uploaded tables
-  bank_formats<span style="color: #666">.</span>py       one declaration per bank<span style="color: #4070A0">&#39;s own CSV export</span>
-  bank_import<span style="color: #666">.</span>py        dedupe against the ledger, pair transfers, fill the grid
-  sync<span style="color: #666">.</span>py               cross<span style="color: #666">-</span>machine sync
-  tax<span style="color: #666">.</span>py                UK PAYE <span style="color: #007020; font-weight: bold">and</span> NI
-  cards<span style="color: #666">.</span>py              card amortisation
-  schema<span style="color: #666">.</span>py             <span style="color: #007020; font-weight: bold">in</span><span style="color: #666">-</span>place schema migrations
-  import_phase4<span style="color: #666">.</span>py      projections, salary, cards, cycling
-  import_phase5<span style="color: #666">.</span>py      salary profile, rates, targets, card billing
-  seed_pension<span style="color: #666">.</span>py       one<span style="color: #666">-</span>off <span style="color: #007020; font-weight: bold">import</span><span style="color: #BBB"> </span><span style="color: #0E84B5; font-weight: bold">of</span> the pension history
-  seed_commitments<span style="color: #666">.</span>py   one<span style="color: #666">-</span>off load of the standing account commitments
-  merge_category_comments<span style="color: #666">.</span>py  folds the retired category comment into the comment
-  config<span style="color: #666">.</span>py             <span style="color: #007020">all</span> filesystem paths
-  models<span style="color: #666">.</span>py             SQLAlchemy schema
-  db<span style="color: #666">.</span>py                 engine <span style="color: #007020; font-weight: bold">and</span> session
-  postings<span style="color: #666">.</span>py           the posting sign rules
-  repo<span style="color: #666">.</span>py               query layer <span style="color: #666">--</span> every figure the dashboard shows
-  xlsm_reader<span style="color: #666">.</span>py        workbook parsing
-  migrate_xlsm<span style="color: #666">.</span>py       one<span style="color: #666">-</span>off <span style="color: #007020; font-weight: bold">import</span>
-<span style="color: #BBB">  </span><span style="color: #0E84B5; font-weight: bold">reconcile.py</span>          verification against the workbook
-  ui<span style="color: #666">.</span>py                 shared Streamlit helpers
-tests<span style="color: #666">/</span>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>app.py                  Streamlit entrypoint and navigation
+views/
+  summary.py            Summary -- the year at a glance, account targets, privacy switch
+  month.py              Month -- balances, budget, daily spend, cards outstanding
+  transactions.py       Transactions -- filtered ledger, remove and restore
+  add.py                Add a single transaction
+  import_page.py        Bank files, bulk import with validation, preview and undo
+  cycling_record.py     Record a ride or a running cost
+  settings_page.py      Reference data and every periodic parameter
+  sync_page.py          Push, pull, offline checkout, reconciliation
+  trends_page.py        Cumulative position, rollover and projections
+  projections_page.py   Projected against actual spend, and planning a month
+  savings_page.py       Savings and investments against target
+  salary_page.py        Payslips, the PAYE/NI model, the tax year to date, what is left
+  pension_page.py       Pension pots, growth against what was paid in, and entry
+  cards_page.py         Balance-transfer amortisation
+  cycling_page.py       Fares saved against running costs
+budget/
+  validation.py         transaction rules
+  service.py            write operations
+  reference.py          CRUD for reference data and periodic parameters
+  importer.py           parsing pasted or uploaded tables
+  bank_formats.py       one declaration per bank's own CSV export
+  bank_import.py        dedupe against the ledger, pair transfers, fill the grid
+  sync.py               cross-machine sync
+  tax.py                UK PAYE and NI
+  cards.py              card amortisation
+  schema.py             in-place schema migrations
+  import_phase4.py      projections, salary, cards, cycling
+  import_phase5.py      salary profile, rates, targets, card billing
+  seed_pension.py       one-off import of the pension history
+  seed_commitments.py   one-off load of the standing account commitments
+  merge_category_comments.py  folds the retired category comment into the comment
+  config.py             all filesystem paths
+  models.py             SQLAlchemy schema
+  db.py                 engine and session
+  postings.py           the posting sign rules
+  repo.py               query layer -- every figure the dashboard shows
+  xlsm_reader.py        workbook parsing
+  migrate_xlsm.py       one-off import
+  reconcile.py          verification against the workbook
+  ui.py                 shared Streamlit helpers
+tests/
 </code></pre></div>
-<p class="generated">Generated from <code>README.md</code> on 12 September 2026
+<p class="generated">Generated from <code>README.md</code> on 18 December 2026
  — <code>python -m budget.render_docs</code> to refresh.</p>
 </body>
 </html>

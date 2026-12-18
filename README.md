@@ -41,51 +41,41 @@ after every write. To get started:
 ## Setting up a second machine
 
 1. **Install Python 3.11+** if it is not already there, and get the project folder across
-   (git clone, or copy the folder — but not `.venv`).
+    (git clone, or copy the folder — but not `.venv`).
 
 2. **Open a terminal in the project folder**, and stay there for everything below. Every
-   command from here on is relative to it — `.venv` is created in whichever directory you
-   happen to be in, and `.venv\Scripts\python.exe` only resolves from the project root:
+    command from here on is relative to it — `.venv` is created in whichever directory you
+    happen to be in, and `.venv\Scripts\python.exe` only resolves from the project root:
 
-   ```bash
-   cd path\to\budget_dashboard
-   ```
+        cd path\to\budget_dashboard
 
-   In Explorer, Shift-right-click the folder and choose *Open in Terminal*, or type `cmd`
-   into the address bar.
+    In Explorer, Shift-right-click the folder and choose *Open in Terminal*, or type `cmd`
+    into the address bar.
 
 3. **Create the environment:**
 
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
+        python -m venv .venv
+        .venv\Scripts\python.exe -m pip install -r requirements.txt
 
 4. **Get the database.** Once the laptop has pushed, the desktop should **pull** rather than
-   migrate — double-click `restore.bat`, or run the app, open **Manage → Sync** and press
-   **Pull now**. That guarantees both machines are on the same revision, which re-running the
-   migration would not.
+    migrate — double-click `restore.bat`, or run the app, open **Manage → Sync** and press
+    **Pull now**. That guarantees both machines are on the same revision, which re-running the
+    migration would not.
 
-   Only if no master exists yet:
+    Only if no master exists yet:
 
-   ```bash
-   .venv\Scripts\python.exe -m budget.migrate_xlsm
-   ```
+        .venv\Scripts\python.exe -m budget.migrate_xlsm
 
 5. **Check it:**
 
-   ```bash
-   .venv\Scripts\python.exe -m budget.reconcile
-   .venv\Scripts\python.exe -m pytest tests -q
-   ```
+        .venv\Scripts\python.exe -m budget.reconcile
+        .venv\Scripts\python.exe -m pytest tests -q
 
 6. **Run it:**
 
-   ```bash
-   .venv\Scripts\python.exe -m streamlit run app.py
-   ```
+        .venv\Scripts\python.exe -m streamlit run app.py
 
-   Then open <http://127.0.0.1:8501>.
+    Then open <http://127.0.0.1:8501>.
 
 If `K:` is mapped to a different letter on the desktop, set `BUDGET_WORKBOOK_PATH` rather
 than editing code. Every path is resolved in [budget/config.py](budget/config.py) and can be
@@ -124,22 +114,18 @@ does not appear, for the shortcut either. The way round it is to point a shortcu
 `cmd.exe`, which **is** a program, and hand it the batch file as an argument.
 
 1. Right-click `budget.bat` → *Show more options* → *Create shortcut*. A
-   `budget.bat - Shortcut` appears beside it.
+    `budget.bat - Shortcut` appears beside it.
 2. Right-click that shortcut → *Properties*.
 3. Set **Target** to, with your own path:
 
-   ```
-   cmd.exe /c "C:\Users\you\PycharmProjects\budget_dashboard\budget.bat"
-   ```
+        cmd.exe /c "C:\Users\you\PycharmProjects\budget_dashboard\budget.bat"
 
 4. Set **Start in** to the project folder itself:
 
-   ```
-   C:\Users\you\PycharmProjects\budget_dashboard
-   ```
+        C:\Users\you\PycharmProjects\budget_dashboard
 
 5. *Change Icon* if you like — `%SystemRoot%\System32\imageres.dll` holds the stock set.
-   The default is the cmd icon, which is indistinguishable from a terminal on the taskbar.
+    The default is the cmd icon, which is indistinguishable from a terminal on the taskbar.
 6. *Apply*, then right-click the shortcut again → *Pin to taskbar*.
 
 Rename it to something like **Budget** first: the pin keeps whatever name the shortcut had.
@@ -186,8 +172,8 @@ machine's. To get out of it, on the machine showing the conflict:
 
 1. **Manage → Sync → Conflict** — download the local-only transactions as CSV.
 2. Open **I have the export — discard these changes and pull**, tick the confirmation, and
-   pull. The current database is *moved aside*, not deleted, as
-   `budget.discarded-<timestamp>.db` beside the live one.
+    pull. The current database is *moved aside*, not deleted, as
+    `budget.discarded-<timestamp>.db` beside the live one.
 3. **Record → Import** — feed the CSV back in. It arrives as its own undoable batch.
 4. Push.
 

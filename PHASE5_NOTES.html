@@ -604,7 +604,7 @@ pre-split record and is no longer read.</p>
 <h2 id="one-dictionary-or-none-of-the-formats-survive">One dictionary, or none of the formats survive</h2>
 <p>The Cards page and Settings → Cards were both asked for money formatting they already had in
 the code:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>ui<span style="color: #666">.</span>money_table(<span style="color: #666">...</span>, [<span style="color: #4070A0">&quot;credit_limit&quot;</span>, <span style="color: #4070A0">&quot;opening_balance&quot;</span>])<span style="color: #666">.</span>format({<span style="color: #4070A0">&quot;Minimum %&quot;</span>: <span style="color: #4070A0">&quot;</span><span style="color: #70A0D0; font-style: italic">{:.2f}</span><span style="color: #4070A0">&quot;</span>})
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>ui<span style="color: #666">.</span>money_table(<span style="color: #666">...</span>, [<span style="color: #4070A0">"credit_limit"</span>, <span style="color: #4070A0">"opening_balance"</span>])<span style="color: #666">.</span>format({<span style="color: #4070A0">"Minimum %"</span>: <span style="color: #4070A0">"</span><span style="color: #70A0D0; font-style: italic">{:.2f}</span><span style="color: #4070A0">"</span>})
 </code></pre></div>
 
 <p><code>Styler.format</code> clears nothing only when <em>every</em> argument is left at its default. Given a
@@ -750,8 +750,8 @@ subsequent run of the seed died mid-transaction and rolled back, taking the 25 p
 with it. Nothing announced this; the script's output was truncated at the snapshot line and
 the failure looked like the writes had simply not happened.</p>
 <p>Proved rather than assumed, with the dashboard running:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>locking_mode<span style="color: #666">=</span>EXCLUSIVE<span style="color: #BBB">   </span>True<span style="color: #BBB">    </span><span style="color: #666">&lt;-</span><span style="color: #BBB"> </span>correct
-BEGIN<span style="color: #BBB"> </span>EXCLUSIVE<span style="color: #BBB">          </span>False<span style="color: #BBB">   </span><span style="color: #666">&lt;-</span><span style="color: #BBB"> </span>reported<span style="color: #BBB"> </span>free<span style="color: #BBB"> </span>with<span style="color: #BBB"> </span>the<span style="color: #BBB"> </span>app<span style="color: #BBB"> </span>open
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>locking_mode=EXCLUSIVE   True    &lt;- correct
+BEGIN EXCLUSIVE          False   &lt;- reported free with the app open
 </code></pre></div>
 
 <p><code>db.in_use</code> now takes the file lock outright, which in WAL mode cannot be granted while any
@@ -823,7 +823,7 @@ thread and the server carries on regardless.</p>
 behaves like a server and a headless test run cannot kill itself. <code>budget.bat</code> sets it, and
 its trailing <code>pause</code> is gone — a prompt there would leave the window open, which is the whole
 point of the change.</p>
-<p class="generated">Generated from <code>PHASE5_NOTES.md</code> on 12 September 2026
+<p class="generated">Generated from <code>PHASE5_NOTES.md</code> on 18 December 2026
  — <code>python -m budget.render_docs</code> to refresh.</p>
 </body>
 </html>

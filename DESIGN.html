@@ -49,9 +49,9 @@ Python dashboard over a database.</p>
 <hr />
 <h2 id="1-what-the-workbook-actually-does">1. What the workbook actually does</h2>
 <h3 id="11-the-data-flow">1.1 The data flow</h3>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>BulkImport<span style="color: #BBB"> </span>tab<span style="color: #BBB"> </span><span style="border: 1px solid #F00">──</span>bulk_upload()<span style="border: 1px solid #F00">──</span><span style="color: #666">&gt;</span><span style="color: #BBB"> </span>Input<span style="color: #BBB"> </span>tab<span style="color: #BBB"> </span><span style="border: 1px solid #F00">──</span>New_entry()<span style="border: 1px solid #F00">──</span><span style="color: #666">&gt;</span><span style="color: #BBB"> </span>Month<span style="color: #BBB"> </span>tab<span style="color: #BBB"> </span>(April<span style="color: #666">..</span>March)
-<span style="color: #BBB">                  </span>(row<span style="color: #BBB"> </span>by<span style="color: #BBB"> </span>row)<span style="color: #BBB">      </span>(<span style="color: #40A070">10</span><span style="color: #BBB"> </span>fields)<span style="color: #BBB">      </span><span style="border: 1px solid #F00">│</span>
-<span style="color: #BBB">                                                     </span><span style="border: 1px solid #F00">└────────</span><span style="color: #666">&gt;</span><span style="color: #BBB"> </span>Debug<span style="color: #BBB"> </span>tab<span style="color: #BBB"> </span>(append<span style="color: #666">-</span>only<span style="color: #BBB"> </span><span style="color: #007020">log</span>)
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>BulkImport tab ──bulk_upload()──&gt; Input tab ──New_entry()──&gt; Month tab (April..March)
+                  (row by row)      (10 fields)      │
+                                                     └────────&gt; Debug tab (append-only log)
 </code></pre></div>
 
 <p><code>bulk_upload</code> sorts <code>BulkImport</code> by 5 keys, then loops each row: writes the 10 values into the
@@ -371,9 +371,9 @@ tool; Streamlit will do everything described here.</p>
 
 <span style="color: #60A0B0; font-style: italic">-- ─── Periodic inputs ───</span>
 
-<span style="color: #007020; font-weight: bold">CREATE</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">TABLE</span><span style="color: #BBB"> </span>opening_balance<span style="color: #BBB"> </span>(<span style="color: #BBB">                     </span><span style="color: #60A0B0; font-style: italic">-- month tab row 60 &quot;Start&quot;</span>
+<span style="color: #007020; font-weight: bold">CREATE</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">TABLE</span><span style="color: #BBB"> </span>opening_balance<span style="color: #BBB"> </span>(<span style="color: #BBB">                     </span><span style="color: #60A0B0; font-style: italic">-- month tab row 60 "Start"</span>
 <span style="color: #BBB">    </span>account_id<span style="color: #BBB"> </span><span style="color: #007020">INTEGER</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">REFERENCES</span><span style="color: #BBB"> </span>account(id),
-<span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">period</span><span style="color: #BBB">     </span><span style="color: #007020">TEXT</span><span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,<span style="color: #BBB">                   </span><span style="color: #60A0B0; font-style: italic">-- &#39;2026-04&#39;</span>
+<span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">period</span><span style="color: #BBB">     </span><span style="color: #007020">TEXT</span><span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,<span style="color: #BBB">                   </span><span style="color: #60A0B0; font-style: italic">-- '2026-04'</span>
 <span style="color: #BBB">    </span>amount<span style="color: #BBB">     </span><span style="color: #007020">NUMERIC</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,
 <span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">PRIMARY</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">KEY</span><span style="color: #BBB"> </span>(account_id,<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">period</span>)
 );
@@ -395,9 +395,9 @@ tool; Streamlit will do everything described here.</p>
 );
 
 <span style="color: #007020; font-weight: bold">CREATE</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">TABLE</span><span style="color: #BBB"> </span>target<span style="color: #BBB"> </span>(<span style="color: #BBB">                              </span><span style="color: #60A0B0; font-style: italic">-- Summary: savings/investment annual + monthly</span>
-<span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">period</span><span style="color: #BBB">  </span><span style="color: #007020">TEXT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,<span style="color: #BBB">                         </span><span style="color: #60A0B0; font-style: italic">-- &#39;2026-04&#39; or &#39;2026&#39; for annual</span>
+<span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">period</span><span style="color: #BBB">  </span><span style="color: #007020">TEXT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,<span style="color: #BBB">                         </span><span style="color: #60A0B0; font-style: italic">-- '2026-04' or '2026' for annual</span>
 <span style="color: #BBB">    </span>kind<span style="color: #BBB">    </span><span style="color: #007020">TEXT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,<span style="color: #BBB">                         </span><span style="color: #60A0B0; font-style: italic">-- savings | investment | isa_limit | account</span>
-<span style="color: #BBB">    </span>ref_id<span style="color: #BBB">  </span><span style="color: #007020">INTEGER</span>,<span style="color: #BBB">                               </span><span style="color: #60A0B0; font-style: italic">-- account_id when kind=&#39;account&#39;</span>
+<span style="color: #BBB">    </span>ref_id<span style="color: #BBB">  </span><span style="color: #007020">INTEGER</span>,<span style="color: #BBB">                               </span><span style="color: #60A0B0; font-style: italic">-- account_id when kind='account'</span>
 <span style="color: #BBB">    </span>amount<span style="color: #BBB">  </span><span style="color: #007020">NUMERIC</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>,
 <span style="color: #BBB">    </span><span style="color: #007020; font-weight: bold">PRIMARY</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">KEY</span><span style="color: #BBB"> </span>(<span style="color: #007020; font-weight: bold">period</span>,<span style="color: #BBB"> </span>kind,<span style="color: #BBB"> </span>ref_id)
 );
@@ -450,12 +450,12 @@ were reaching for anyway.</p>
 shaped), and explode into signed postings in a view, so balance maths needs no special-casing:</p>
 <div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="color: #007020; font-weight: bold">CREATE</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">VIEW</span><span style="color: #BBB"> </span>posting<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AS</span>
 <span style="color: #BBB">  </span><span style="color: #007020; font-weight: bold">SELECT</span><span style="color: #BBB"> </span>id<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AS</span><span style="color: #BBB"> </span>txn_id,<span style="color: #BBB"> </span>txn_date,<span style="color: #BBB"> </span>account_from_id<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AS</span><span style="color: #BBB"> </span>account_id,
-<span style="color: #BBB">         </span><span style="color: #007020; font-weight: bold">CASE</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">WHEN</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">type</span><span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span><span style="color: #4070A0">&#39;credit&#39;</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">THEN</span><span style="color: #BBB"> </span>amount<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">ELSE</span><span style="color: #BBB"> </span><span style="color: #666">-</span>amount<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">END</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AS</span><span style="color: #BBB"> </span>signed_amount,
+<span style="color: #BBB">         </span><span style="color: #007020; font-weight: bold">CASE</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">WHEN</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">type</span><span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span><span style="color: #4070A0">'credit'</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">THEN</span><span style="color: #BBB"> </span>amount<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">ELSE</span><span style="color: #BBB"> </span><span style="color: #666">-</span>amount<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">END</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AS</span><span style="color: #BBB"> </span>signed_amount,
 <span style="color: #BBB">         </span>category_id,<span style="color: #BBB"> </span>classification_id
 <span style="color: #BBB">  </span><span style="color: #007020; font-weight: bold">FROM</span><span style="color: #BBB"> </span>txn<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">WHERE</span><span style="color: #BBB"> </span>deleted_at<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">IS</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AND</span><span style="color: #BBB"> </span>account_from_id<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">IS</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>
 <span style="color: #BBB">  </span><span style="color: #007020; font-weight: bold">UNION</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">ALL</span>
 <span style="color: #BBB">  </span><span style="color: #007020; font-weight: bold">SELECT</span><span style="color: #BBB"> </span>id,<span style="color: #BBB"> </span>txn_date,<span style="color: #BBB"> </span>account_to_id,<span style="color: #BBB"> </span>amount,<span style="color: #BBB"> </span>category_id,<span style="color: #BBB"> </span>classification_id
-<span style="color: #BBB">  </span><span style="color: #007020; font-weight: bold">FROM</span><span style="color: #BBB"> </span>txn<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">WHERE</span><span style="color: #BBB"> </span>deleted_at<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">IS</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AND</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">type</span><span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span><span style="color: #4070A0">&#39;transfer&#39;</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AND</span><span style="color: #BBB"> </span>account_to_id<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">IS</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>;
+<span style="color: #BBB">  </span><span style="color: #007020; font-weight: bold">FROM</span><span style="color: #BBB"> </span>txn<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">WHERE</span><span style="color: #BBB"> </span>deleted_at<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">IS</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AND</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">type</span><span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span><span style="color: #4070A0">'transfer'</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">AND</span><span style="color: #BBB"> </span>account_to_id<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">IS</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NOT</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">NULL</span>;
 </code></pre></div>
 
 <p>Every balance, every classification total, every cumulative line is then a <code>GROUP BY</code> over
@@ -518,22 +518,22 @@ to a real account, which the <code>account_from_id</code> foreign key enforces f
 </tbody>
 </table>
 <h3 id="34-suggested-layout">3.4 Suggested layout</h3>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>budget_dashboard<span style="color: #666">/</span>
-<span style="border: 1px solid #F00">├──</span> app<span style="color: #666">.</span>py                     <span style="color: #60A0B0; font-style: italic"># Streamlit entrypoint</span>
-<span style="border: 1px solid #F00">├──</span> pages<span style="color: #666">/</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> <span style="color: #40A070">1</span>_Overview<span style="color: #666">.</span>py   <span style="color: #40A070">2</span>_Month<span style="color: #666">.</span>py      <span style="color: #40A070">3</span>_Transactions<span style="color: #666">.</span>py
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> <span style="color: #40A070">4</span>_Import<span style="color: #666">.</span>py     <span style="color: #40A070">5</span>_Projections<span style="color: #666">.</span>py <span style="color: #40A070">6</span>_Salary<span style="color: #666">.</span>py
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> <span style="color: #40A070">7</span>_Cards<span style="color: #666">.</span>py      <span style="color: #40A070">8</span>_Cycling<span style="color: #666">.</span>py    <span style="color: #40A070">9</span>_Settings<span style="color: #666">.</span>py
-<span style="border: 1px solid #F00">├──</span> budget<span style="color: #666">/</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> db<span style="color: #666">.</span>py                  <span style="color: #60A0B0; font-style: italic"># engine, session</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> models<span style="color: #666">.</span>py              <span style="color: #60A0B0; font-style: italic"># SQLAlchemy models</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> repo<span style="color: #666">.</span>py                <span style="color: #60A0B0; font-style: italic"># queries (balances, classification totals, cumulative)</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> ingest<span style="color: #666">.</span>py              <span style="color: #60A0B0; font-style: italic"># bulk import + validation rules</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> tax<span style="color: #666">.</span>py                 <span style="color: #60A0B0; font-style: italic"># PAYE / NI / personal allowance taper</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">├──</span> cards<span style="color: #666">.</span>py               <span style="color: #60A0B0; font-style: italic"># amortisation</span>
-<span style="border: 1px solid #F00">│</span>   <span style="border: 1px solid #F00">└──</span> migrate_xlsm<span style="color: #666">.</span>py        <span style="color: #60A0B0; font-style: italic"># one-off workbook -&gt; SQLite</span>
-<span style="border: 1px solid #F00">├──</span> tests<span style="color: #666">/</span>
-<span style="border: 1px solid #F00">└──</span> data<span style="color: #666">/</span>budget<span style="color: #666">.</span>db
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>budget_dashboard/
+├── app.py                     # Streamlit entrypoint
+├── pages/
+│   ├── 1_Overview.py   2_Month.py      3_Transactions.py
+│   ├── 4_Import.py     5_Projections.py 6_Salary.py
+│   ├── 7_Cards.py      8_Cycling.py    9_Settings.py
+├── budget/
+│   ├── db.py                  # engine, session
+│   ├── models.py              # SQLAlchemy models
+│   ├── repo.py                # queries (balances, classification totals, cumulative)
+│   ├── ingest.py              # bulk import + validation rules
+│   ├── tax.py                 # PAYE / NI / personal allowance taper
+│   ├── cards.py               # amortisation
+│   └── migrate_xlsm.py        # one-off workbook -&gt; SQLite
+├── tests/
+└── data/budget.db
 </code></pre></div>
 
 <hr />
@@ -766,17 +766,17 @@ where the lost update creeps in.</p>
 </ol>
 <p><strong>Push sequence</strong> (<code>budget/sync.py</code>):</p>
 <div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>push():
-<span style="color: #BBB">  </span><span style="color: #40A070">0.</span><span style="color: #BBB"> </span>dirty<span style="border: 1px solid #F00">?</span><span style="color: #BBB">            </span>revision<span style="color: #BBB"> </span><span style="color: #666">&gt;</span><span style="color: #BBB"> </span>pushed_revision,<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">else</span><span style="color: #BBB"> </span>no<span style="color: #666">-</span>op
-<span style="color: #BBB">  </span><span style="color: #40A070">1.</span><span style="color: #BBB"> </span>reachable<span style="border: 1px solid #F00">?</span><span style="color: #BBB">        </span>NAS<span style="color: #BBB"> </span>path<span style="color: #BBB"> </span>exists<span style="color: #BBB">  </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">else</span><span style="color: #BBB"> </span>PENDING<span style="color: #BBB"> </span>(<span style="color: #007020; font-weight: bold">not</span><span style="color: #BBB"> </span>an<span style="color: #BBB"> </span>error,<span style="color: #BBB"> </span>see<span style="color: #BBB"> </span>below)
-<span style="color: #BBB">  </span><span style="color: #40A070">2.</span><span style="color: #BBB"> </span>lock<span style="color: #BBB">              </span>held<span style="color: #BBB"> </span>by<span style="color: #BBB"> </span>this<span style="color: #BBB"> </span>machine,<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">or</span><span style="color: #BBB"> </span>free<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">and</span><span style="color: #BBB"> </span>nas_revision<span style="color: #BBB"> </span><span style="color: #666">==</span><span style="color: #BBB"> </span>base_revision
-<span style="color: #BBB">  </span><span style="color: #40A070">3.</span><span style="color: #BBB"> </span>snapshot<span style="color: #BBB">          </span>VACUUM<span style="color: #BBB"> </span>INTO<span style="color: #BBB"> </span><span style="color: #666">%</span>TEMP<span style="color: #666">%</span>\budget_push<span style="color: #666">.</span>db<span style="color: #BBB">     </span><span style="color: #60A0B0; font-style: italic"># clean, not a live-file copy</span>
-<span style="color: #BBB">  </span><span style="color: #40A070">4.</span><span style="color: #BBB"> </span>verify<span style="color: #BBB">            </span>PRAGMA<span style="color: #BBB"> </span>integrity_check<span style="color: #BBB"> </span><span style="color: #666">+</span><span style="color: #BBB"> </span>sha256<span style="color: #BBB"> </span>of<span style="color: #BBB"> </span>snapshot
-<span style="color: #BBB">  </span><span style="color: #40A070">5.</span><span style="color: #BBB"> </span>re<span style="color: #666">-</span>check<span style="color: #BBB">          </span>re<span style="color: #666">-</span>read<span style="color: #BBB"> </span>NAS<span style="color: #BBB"> </span>meta;<span style="color: #BBB"> </span>nas_revision<span style="color: #BBB"> </span><span style="color: #666">!=</span><span style="color: #BBB"> </span>base_revision<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>CONFLICT,<span style="color: #BBB"> </span>abort
-<span style="color: #BBB">  </span><span style="color: #40A070">6.</span><span style="color: #BBB"> </span>upload<span style="color: #BBB">            </span>copy<span style="color: #BBB"> </span>snapshot<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>K:\<span style="color: #666">...</span>\budget<span style="color: #666">.</span>db<span style="color: #666">.</span>incoming
-<span style="color: #BBB">  </span><span style="color: #40A070">7.</span><span style="color: #BBB"> </span>verify<span style="color: #BBB"> </span>upload<span style="color: #BBB">     </span>sha256<span style="color: #BBB"> </span>of<span style="color: #BBB"> </span>the<span style="color: #BBB"> </span>uploaded<span style="color: #BBB"> </span>file<span style="color: #BBB"> </span>matches<span style="color: #BBB"> </span>step<span style="color: #BBB"> </span><span style="color: #40A070">4</span>
-<span style="color: #BBB">  </span><span style="color: #40A070">8.</span><span style="color: #BBB"> </span>promote<span style="color: #BBB">           </span>budget<span style="color: #666">.</span>db<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>budget<span style="color: #666">.</span>db<span style="color: #666">.</span>bak<span style="color: #BBB"> </span>;<span style="color: #BBB"> </span>budget<span style="color: #666">.</span>db<span style="color: #666">.</span>incoming<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>budget<span style="color: #666">.</span>db
-<span style="color: #BBB">  </span><span style="color: #40A070">9.</span><span style="color: #BBB"> </span>publish<span style="color: #BBB">           </span>write<span style="color: #BBB"> </span>budget<span style="color: #666">.</span>meta<span style="color: #666">.</span>json<span style="color: #BBB"> </span>;<span style="color: #BBB"> </span>release<span style="color: #BBB"> </span>lock
-<span style="color: #BBB"> </span><span style="color: #40A070">10.</span><span style="color: #BBB"> </span>local<span style="color: #BBB">             </span>pushed_revision<span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span>base_revision<span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span>revision
+  0. dirty?            revision &gt; pushed_revision, else no-op
+  1. reachable?        NAS path exists  -&gt; else PENDING (not an error, see below)
+  2. lock              held by this machine, or free and nas_revision == base_revision
+  3. snapshot          VACUUM INTO %TEMP%\budget_push.db     # clean, not a live-file copy
+  4. verify            PRAGMA integrity_check + sha256 of snapshot
+  5. re-check          re-read NAS meta; nas_revision != base_revision -&gt; CONFLICT, abort
+  6. upload            copy snapshot -&gt; K:\...\budget.db.incoming
+  7. verify upload     sha256 of the uploaded file matches step 4
+  8. promote           budget.db -&gt; budget.db.bak ; budget.db.incoming -&gt; budget.db
+  9. publish           write budget.meta.json ; release lock
+ 10. local             pushed_revision = base_revision = revision
 </code></pre></div>
 
 <p>Steps 6–8 mean a dropped connection never leaves a truncated master — the live file is only
@@ -857,7 +857,7 @@ legacy and migrated, which is the other half of the same decision.</p>
 </table>
 <p>Because the laptop will routinely be off the LAN, the pending state must be <strong>visible at all
 times</strong>, not a toast that disappears:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="border: 1px solid #F00">🟢</span><span style="color: #BBB"> </span>In<span style="color: #BBB"> </span>sync<span style="color: #BBB"> </span><span style="border: 1px solid #F00">·</span><span style="color: #BBB"> </span>rev<span style="color: #BBB"> </span><span style="color: #40A070">412</span><span style="color: #BBB">          </span><span style="border: 1px solid #F00">🟡</span><span style="color: #BBB"> </span><span style="color: #40A070">3</span><span style="color: #BBB"> </span>changes<span style="color: #BBB"> </span>pending<span style="color: #BBB"> </span><span style="border: 1px solid #F00">·</span><span style="color: #BBB"> </span>NAS<span style="color: #BBB"> </span>unreachable<span style="color: #BBB"> </span>[Sync<span style="color: #BBB"> </span>now]<span style="color: #BBB">          </span><span style="border: 1px solid #F00">🔴</span><span style="color: #BBB"> </span>Conflict<span style="color: #BBB"> </span>[Reconcile]
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>🟢 In sync · rev 412          🟡 3 changes pending · NAS unreachable [Sync now]          🔴 Conflict [Reconcile]
 </code></pre></div>
 
 <p><strong>The away-from-home edge case.</strong> If the laptop goes dirty off-LAN it keeps the lock, which blocks
@@ -911,27 +911,30 @@ divergent copies of the reference tables.</p>
 <p>Two additions, both cheap, both needed <em>before</em> first use — retrofitting them after divergence
 has occurred is painful:</p>
 <ol>
-<li><strong>A sync identity on every mergeable row.</strong> Integer primary keys collide: the laptop's <code>txn</code>
-   739 and the desktop's <code>txn</code> 739 are different transactions. Add alongside the integer PK:</li>
-</ol>
-<p><code>sql
-   uid TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16))))</code></p>
+<li>
+<p><strong>A sync identity on every mergeable row.</strong> Integer primary keys collide: the laptop's <code>txn</code>
+    739 and the desktop's <code>txn</code> 739 are different transactions. Add alongside the integer PK:</p>
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>uid TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16))))
+</code></pre></div>
+
 <p>The integer PK stays for joins and readability; <code>uid</code> is the merge identity. Applies to <code>txn</code>,
-   <code>cycling_day</code>, <code>cycling_outgoing</code>, and the reference tables (so their uids are stable from
-   migration onward).</p>
-<ol start="2">
-<li><strong>A local copy of the common ancestor</strong> — <code>budget.base.db</code>, a snapshot of exactly what was last
+<code>cycling_day</code>, <code>cycling_outgoing</code>, and the reference tables (so their uids are stable from
+migration onward).</p>
+</li>
+<li>
+<p><strong>A local copy of the common ancestor</strong> — <code>budget.base.db</code>, a snapshot of exactly what was last
    pulled, kept beside the working database. Without it you cannot distinguish <em>"the laptop added
    this row"</em> from <em>"the desktop deleted it"</em>. A three-way merge needs the ancestor; a two-way diff
-   will get this wrong. It costs a few MB.</li>
+   will get this wrong. It costs a few MB.</p>
+</li>
 </ol>
 <h4 id="634-the-reconciliation-flow">6.3.4 The reconciliation flow</h4>
 <p>Worked through the scenario you asked about:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>Mon<span style="color: #BBB">  </span>laptop<span style="color: #BBB"> </span>pulls<span style="color: #BBB"> </span>master<span style="color: #BBB">            </span>base<span style="color: #666">=</span><span style="color: #40A070">412</span>,<span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">local</span><span style="color: #666">=</span><span style="color: #40A070">412</span>,<span style="color: #BBB"> </span>clean,<span style="color: #BBB"> </span>holds<span style="color: #BBB"> </span>lock
-Mon<span style="color: #BBB">  </span>laptop<span style="color: #BBB"> </span>edits<span style="color: #BBB"> </span>off<span style="color: #666">-</span>LAN<span style="color: #BBB">           </span><span style="color: #007020; font-weight: bold">local</span><span style="color: #666">=</span><span style="color: #40A070">415</span><span style="color: #BBB">  </span>(<span style="color: #40A070">3</span><span style="color: #BBB"> </span>new<span style="color: #BBB"> </span>txns)<span style="color: #BBB">  </span>DIRTY,<span style="color: #BBB"> </span>cannot<span style="color: #BBB"> </span>push
-Wed<span style="color: #BBB">  </span>desktop<span style="color: #BBB"> </span>blocked<span style="color: #BBB"> </span>by<span style="color: #BBB"> </span>lock<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>force<span style="color: #666">-</span>takes<span style="color: #BBB"> </span>(explicit,<span style="color: #BBB"> </span>logged,<span style="color: #BBB"> </span>warned)
-Wed<span style="color: #BBB">  </span>desktop<span style="color: #BBB"> </span>pulls<span style="color: #BBB"> </span><span style="color: #40A070">412</span>,<span style="color: #BBB"> </span>edits,<span style="color: #BBB"> </span>pushes<span style="color: #BBB">                        </span>NAS<span style="color: #666">=</span><span style="color: #40A070">418</span><span style="color: #BBB">  </span>(<span style="color: #40A070">6</span><span style="color: #BBB"> </span>changes)
-Fri<span style="color: #BBB">  </span>laptop<span style="color: #BBB"> </span>returns,<span style="color: #BBB"> </span>auto<span style="color: #666">-</span>push<span style="color: #BBB"> </span>fires<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>base(<span style="color: #40A070">412</span>)<span style="color: #BBB"> </span><span style="color: #666">!=</span><span style="color: #BBB"> </span>NAS(<span style="color: #40A070">418</span>)<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>CONFLICT
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>Mon  laptop pulls master            base=412, local=412, clean, holds lock
+Mon  laptop edits off-LAN           local=415  (3 new txns)  DIRTY, cannot push
+Wed  desktop blocked by lock -&gt; force-takes (explicit, logged, warned)
+Wed  desktop pulls 412, edits, pushes                        NAS=418  (6 changes)
+Fri  laptop returns, auto-push fires -&gt; base(412) != NAS(418) -&gt; CONFLICT
 </code></pre></div>
 
 <p>At this point three databases exist and all are needed: <code>budget.base.db</code> (412, the ancestor),
@@ -958,9 +961,9 @@ Fri<span style="color: #BBB">  </span>laptop<span style="color: #BBB"> </span>re
 <h4 id="635-the-manual-path-which-is-also-the-fallback">6.3.5 The manual path, which is also the fallback</h4>
 <p>If the automatic merge is ever untrustworthy — or you would simply rather see it — the same job is
 done by machinery already being built:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>export local<span style="color: #666">-</span>only txns  <span style="color: #666">-&gt;</span>  BulkImport<span style="color: #666">-</span><span style="color: #007020">format</span> CSV
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>export local-only txns  -&gt;  BulkImport-format CSV
 pull fresh master
-re<span style="color: #666">-</span><span style="color: #007020; font-weight: bold">import</span><span style="color: #BBB"> </span><span style="color: #0E84B5; font-weight: bold">via</span> the normal bulk <span style="color: #007020; font-weight: bold">import</span><span style="color: #BBB"> </span>(validation <span style="color: #666">+</span> preview <span style="color: #666">+</span> batch tag <span style="color: #666">+</span> undo)
+re-import via the normal bulk import (validation + preview + batch tag + undo)
 </code></pre></div>
 
 <p>That is the safest option and it needs almost no new code, because the import path already does
@@ -1017,21 +1020,21 @@ changes three behaviours:</p>
 stale lock and has to guess whether to force-take it. Under a deliberate checkout it sees a stated
 intent and an expected return date, which is a far better basis for that decision.</p>
 <p><strong>Checkout — "Work offline":</strong></p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="color: #40A070">1.</span><span style="color: #BBB"> </span>require<span style="color: #BBB">  </span>local<span style="color: #BBB"> </span>revision<span style="color: #BBB"> </span><span style="color: #666">==</span><span style="color: #BBB"> </span>NAS<span style="color: #BBB"> </span>revision<span style="color: #BBB">      </span>(else<span style="color: #BBB"> </span>resolve<span style="color: #BBB"> </span>first;<span style="color: #BBB"> </span>never<span style="color: #BBB"> </span>check<span style="color: #BBB"> </span>out<span style="color: #BBB"> </span>dirty)
-<span style="color: #40A070">2.</span><span style="color: #BBB"> </span>pull<span style="color: #BBB">     </span><span style="color: #007020">fre</span>sh<span style="color: #BBB"> </span>master<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>working<span style="color: #BBB"> </span>DB
-<span style="color: #40A070">3.</span><span style="color: #BBB"> </span>snapshot<span style="color: #BBB"> </span>working<span style="color: #BBB"> </span>DB<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>budget<span style="color: #40A070">.</span>base<span style="color: #40A070">.</span>db<span style="color: #BBB">        </span><span style="border: 1px solid #F00">#</span><span style="color: #BBB"> </span>the<span style="color: #BBB"> </span>ancestor<span style="color: #BBB"> </span><span style="color: #666">-</span><span style="color: #BBB"> </span>what<span style="color: #BBB"> </span>makes<span style="color: #BBB"> </span>the<span style="color: #BBB"> </span>later<span style="color: #BBB"> </span>merge<span style="color: #BBB"> </span><span style="color: #007020">pos</span>sible
-<span style="color: #40A070">4.</span><span style="color: #BBB"> </span>lease<span style="color: #BBB">    </span>write<span style="color: #BBB"> </span>NAS<span style="color: #BBB"> </span>lock<span style="color: #BBB"> </span><span style="border: 1px solid #F00">{</span>machine,<span style="color: #BBB"> </span>mode:<span style="color: #4070A0">&quot;offline&quot;</span>,<span style="color: #BBB"> </span>taken_at,<span style="color: #BBB"> </span><span style="color: #007020">exp</span>ected_return<span style="border: 1px solid #F00">}</span>
-<span style="color: #40A070">5.</span><span style="color: #BBB"> </span>state<span style="color: #BBB">    </span>mode<span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span>offline
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>1. require  local revision == NAS revision      (else resolve first; never check out dirty)
+2. pull     fresh master -&gt; working DB
+3. snapshot working DB -&gt; budget.base.db        # the ancestor - what makes the later merge possible
+4. lease    write NAS lock {machine, mode:"offline", taken_at, expected_return}
+5. state    mode = offline
 </code></pre></div>
 
 <p><strong>Check-in — "Go online and push":</strong></p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code><span style="color: #40A070">1.</span><span style="color: #BBB"> </span>require<span style="color: #BBB">  </span>NAS<span style="color: #BBB"> </span>reachable
-<span style="color: #40A070">2.</span><span style="color: #BBB"> </span>push<span style="color: #BBB">     </span>the<span style="color: #BBB"> </span>standard<span style="color: #BBB"> </span>staged<span style="color: #BBB"> </span>sequence<span style="color: #BBB"> </span>of<span style="color: #BBB"> </span><span style="color: #40A070">6.3</span><span style="color: #BBB"> </span>(revision<span style="color: #BBB"> </span>check<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>VACUUM<span style="color: #BBB"> </span>INTO<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>verify
-<span style="color: #BBB">            </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>upload<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>verify<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>promote)
-<span style="color: #40A070">3.</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">if</span><span style="color: #BBB"> </span>NAS<span style="color: #BBB"> </span>revision<span style="color: #BBB"> </span>moved<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>reconciliation<span style="color: #BBB"> </span>per<span style="color: #BBB"> </span><span style="color: #40A070">6.3</span><span style="color: #666">.</span><span style="color: #40A070">4</span>,<span style="color: #BBB"> </span>which<span style="color: #BBB"> </span>works<span style="color: #BBB"> </span>precisely<span style="color: #BBB"> </span>because
-<span style="color: #BBB">   </span>step<span style="color: #BBB"> </span><span style="color: #40A070">3</span><span style="color: #BBB"> </span>of<span style="color: #BBB"> </span>checkout<span style="color: #BBB"> </span>kept<span style="color: #BBB"> </span>budget<span style="color: #666">.</span>base<span style="color: #666">.</span>db
-<span style="color: #40A070">4.</span><span style="color: #BBB"> </span>archive<span style="color: #BBB">  </span>working<span style="color: #BBB"> </span>copy<span style="color: #BBB"> </span><span style="color: #666">-&gt;</span><span style="color: #BBB"> </span>checked_in<span style="color: #666">/</span>budget<span style="color: #666">.</span>YYYYMMDD<span style="color: #666">-</span>HHMMSS<span style="color: #666">.</span>db<span style="color: #BBB">  </span>(keep<span style="color: #BBB"> </span>last<span style="color: #BBB"> </span>N)
-<span style="color: #40A070">5.</span><span style="color: #BBB"> </span>refresh<span style="color: #BBB">  </span>budget<span style="color: #666">.</span>base<span style="color: #666">.</span>db<span style="color: #BBB"> </span>;<span style="color: #BBB"> </span>release<span style="color: #BBB"> </span>lease<span style="color: #BBB"> </span>;<span style="color: #BBB"> </span>mode<span style="color: #BBB"> </span><span style="color: #666">=</span><span style="color: #BBB"> </span>online
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>1. require  NAS reachable
+2. push     the standard staged sequence of 6.3 (revision check -&gt; VACUUM INTO -&gt; verify
+            -&gt; upload -&gt; verify -&gt; promote)
+3. if NAS revision moved -&gt; reconciliation per 6.3.4, which works precisely because
+   step 3 of checkout kept budget.base.db
+4. archive  working copy -&gt; checked_in/budget.YYYYMMDD-HHMMSS.db  (keep last N)
+5. refresh  budget.base.db ; release lease ; mode = online
 </code></pre></div>
 
 <p><strong>Three refinements to the proposal as you framed it:</strong></p>
@@ -1086,8 +1089,8 @@ configuration rather than a code hunt:</p>
 <span style="color: #007020; font-weight: bold">import</span><span style="color: #BBB"> </span><span style="color: #0E84B5; font-weight: bold">os</span>
 <span style="color: #007020; font-weight: bold">from</span><span style="color: #BBB"> </span><span style="color: #0E84B5; font-weight: bold">pathlib</span><span style="color: #BBB"> </span><span style="color: #007020; font-weight: bold">import</span> Path
 
-DEFAULT_DB <span style="color: #666">=</span> Path(os<span style="color: #666">.</span>environ[<span style="color: #4070A0">&quot;LOCALAPPDATA&quot;</span>]) <span style="color: #666">/</span> <span style="color: #4070A0">&quot;BudgetDashboard&quot;</span> <span style="color: #666">/</span> <span style="color: #4070A0">&quot;budget.db&quot;</span>
-DB_PATH <span style="color: #666">=</span> Path(os<span style="color: #666">.</span>environ<span style="color: #666">.</span>get(<span style="color: #4070A0">&quot;BUDGET_DB_PATH&quot;</span>, DEFAULT_DB))
+DEFAULT_DB <span style="color: #666">=</span> Path(os<span style="color: #666">.</span>environ[<span style="color: #4070A0">"LOCALAPPDATA"</span>]) <span style="color: #666">/</span> <span style="color: #4070A0">"BudgetDashboard"</span> <span style="color: #666">/</span> <span style="color: #4070A0">"budget.db"</span>
+DB_PATH <span style="color: #666">=</span> Path(os<span style="color: #666">.</span>environ<span style="color: #666">.</span>get(<span style="color: #4070A0">"BUDGET_DB_PATH"</span>, DEFAULT_DB))
 </code></pre></div>
 
 <p>On the NAS container that becomes <code>BUDGET_DB_PATH=/data/budget.db</code> with a volume mount — no code
@@ -1099,12 +1102,12 @@ an accidental commit should not be able to take your financial data with it.</p>
 <p>Not yet implemented. Recorded here because the workbook welds two separate rules together,
 and reproducing that shape would be a mistake.</p>
 <p><strong>What the workbook does.</strong> <code>Running Excess</code> (August!CU4) is:</p>
-<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>IF(rollover=&quot;None&quot;,     0,
-IF(rollover=&quot;Negative&quot;, prior_close * IF(prior_close &gt; 0, xlExcessRetention, 1),
-IF(rollover=&quot;Positive&quot;, MAX(0, prior_close),
+<div class="codehilite" style="background: #f0f0f0"><pre style="line-height: 125%;"><span></span><code>IF(rollover="None",     0,
+IF(rollover="Negative", prior_close * IF(prior_close &gt; 0, xlExcessRetention, 1),
+IF(rollover="Positive", MAX(0, prior_close),
                         prior_close)))
   + daily classification total
-  + IF(this is Excess, &quot;Spend per day&quot;, 0)
+  + IF(this is Excess, "Spend per day", 0)
 </code></pre></div>
 
 <p>Note the <code>"Negative"</code> branch. Despite the name it does <strong>not</strong> restrict to negative values —
@@ -1279,7 +1282,7 @@ on 4 August is still July's.</p>
 <li><strong>Keep the identifier</strong> (<code>0401_BAAM_0</code>). It is a decent natural key for deduplicating re-imports
   of the same bank statement.</li>
 </ul>
-<p class="generated">Generated from <code>DESIGN.md</code> on 12 September 2026
+<p class="generated">Generated from <code>DESIGN.md</code> on 18 December 2026
  — <code>python -m budget.render_docs</code> to refresh.</p>
 </body>
 </html>

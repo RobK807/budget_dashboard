@@ -28,10 +28,24 @@ ROOT = Path(__file__).resolve().parent.parent
 # Tables and fenced code are both used heavily in these documents, and neither is in the
 # base Markdown syntax. 'sane_lists' stops a numbered list restarting at 1 when a paragraph
 # interrupts it, which the setup instructions do throughout.
+#
+# A note on code inside a numbered list: `fenced_code` anchors its fence at column 0
+# (`^(?:~{3,}|`{3,})`), so an indented ``` is not a fence at all -- the language tag leaks
+# into the page as the literal word 'bash' and the list shatters into <ol start="3">
+# fragments. Code belonging to a step is therefore written as an indented block (eight
+# spaces: four for the list item, four for the code), which nests correctly. Fences are for
+# top-level blocks only. README.html said this out loud for months before anyone noticed.
 EXTENSIONS = ["extra", "sane_lists", "tables", "fenced_code", "toc", "codehilite"]
 EXTENSION_CONFIG = {
     # Inline styles rather than a class-and-stylesheet pair, so the page stays one file.
-    "codehilite": {"noclasses": True, "pygments_style": "friendly"},
+    #
+    # guess_lang is on by default, and an untagged block here is a Windows command, a
+    # shortcut target or a directory tree -- none of which is a language. Pygments guessed
+    # a shell lexer for them and boxed every backslash of `.venv\Scripts\python.exe` in red
+    # as an error, which reads as the instruction being wrong rather than the guess.
+    "codehilite": {
+        "noclasses": True, "pygments_style": "friendly", "guess_lang": False,
+    },
 }
 
 TEMPLATE = """<!DOCTYPE html>
