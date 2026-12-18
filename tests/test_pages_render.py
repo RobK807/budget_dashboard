@@ -112,7 +112,89 @@ def test_privacy_actually_reaches_the_salary_page():
     assert withheld >= 5, f"only {withheld} form(s) withheld"
 
 
-def test_the_pension_page_draws_once_it_has_something_to_draw(database_copy):
+@pytest.fixture
+def a_known_pension(database_copy, tmp_path):
+    """A database of this test's own, holding exactly the pension history it asserts on.
+
+    The seed used to run only `if session.query(PensionPot).count() == 0`, which held while
+    the real database had no pension in it. Once one was recorded the seed was skipped and
+    the test compared its own figures against live data -- it expected £1,700 and met
+    £293,743.06. Broken by data rather than by code, and it would have broken on any machine
+    the moment a pot was entered.
+
+    Topping up would not fix it: the page sums every pot, so a total is only predictable if
+    the pension tables hold nothing else. Hence a database of its own, cleared and seeded,
+    rather than the module copy -- which is shared, and which the tests after this one go on
+    using. Everything *except* the pension comes along, so the page still runs against a
+    realistic database.
+
+    Repointing mid-module is safe only because `close_connections` clears both cached
+    resources; `ui._engine` is a `cache_resource`, so without that the first page to run
+    would have fixed the engine on the old file for the rest of the process.
+    """
+    import datetime as dt
+    from decimal import Decimal
+
+    from budget import ui
+    from budget.db import make_engine, make_session_factory
+    from budget.models import PensionContribution, PensionPot, PensionValuation
+    from budget.sync import _snapshot
+
+    ui.close_connections()  # let go of the module copy, and of its WAL
+    mine = tmp_path / "pension.db"
+    _snapshot(database_copy, mine)
+
+    engine = make_engine(mine)
+    try:
+        with make_session_factory(engine)() as session, session.begin():
+            # Children first: these carry foreign keys to the pot, and SQLite enforces them.
+            session.query(PensionContribution).delete()
+            session.query(PensionValuation).delete()
+            session.flush()
+            session.query(PensionPot).delete()
+            session.flush()
+
+            start, later = dt.date(2024, 1, 1), dt.date(2024, 7, 1)
+            frozen = PensionPot(name="Pot one", valid_from=start, display_order=1)
+            active = PensionPot(name="Pot two", valid_from=start, display_order=2)
+            session.add_all([frozen, active])
+            session.flush()
+            session.add_all(
+                [
+                    PensionValuation(
+                        pot_id=frozen.id, on_date=start, value=Decimal("1000")
+                    ),
+                    PensionValuation(
+                        pot_id=active.id, on_date=start, value=Decimal("500")
+                    ),
+                    # Only one pot is valued on the second date, so the page has to
+                    # carry the other forward and say that it did.
+                    PensionValuation(
+                        pot_id=active.id, on_date=later, value=Decimal("700")
+                    ),
+                    PensionContribution(
+                        pot_id=active.id, on_date=dt.date(2024, 4, 1),
+                        amount=Decimal("100"), kind="contribution",
+                    ),
+                    PensionContribution(
+                        pot_id=active.id, on_date=dt.date(2024, 5, 1),
+                        amount=Decimal("-2"), kind="charge",
+                    ),
+                ]
+            )
+    finally:
+        engine.dispose()
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(config, "DB_PATH", mine)
+    ui.load_all.clear()
+    yield mine
+    patch.undo()
+    ui.close_connections()
+    ui.load_all.clear()
+
+
+def test_the_pension_page_draws_once_it_has_something_to_draw(a_known_pension):
     """The sweep above only proves the empty page renders.
 
     Every chart, pivot and return on that page is inside the branch taken when there *are*
@@ -120,50 +202,8 @@ def test_the_pension_page_draws_once_it_has_something_to_draw(database_copy):
     Two dates and a payment is the smallest case that exercises all of it: a carried-forward
     pot, a period return with a contribution deducted, and a total across two pots.
     """
-    import datetime as dt
-    from decimal import Decimal
-
-    from budget.db import make_engine, make_session_factory
-    from budget.models import PensionContribution, PensionPot, PensionValuation
-
-    engine = make_engine(database_copy)
-    try:
-        with make_session_factory(engine)() as session, session.begin():
-            if session.query(PensionPot).count() == 0:
-                start, later = dt.date(2024, 1, 1), dt.date(2024, 7, 1)
-                frozen = PensionPot(name="Pot one", valid_from=start, display_order=1)
-                active = PensionPot(name="Pot two", valid_from=start, display_order=2)
-                session.add_all([frozen, active])
-                session.flush()
-                session.add_all(
-                    [
-                        PensionValuation(
-                            pot_id=frozen.id, on_date=start, value=Decimal("1000")
-                        ),
-                        PensionValuation(
-                            pot_id=active.id, on_date=start, value=Decimal("500")
-                        ),
-                        # Only one pot is valued on the second date, so the page has to
-                        # carry the other forward and say that it did.
-                        PensionValuation(
-                            pot_id=active.id, on_date=later, value=Decimal("700")
-                        ),
-                        PensionContribution(
-                            pot_id=active.id, on_date=dt.date(2024, 4, 1),
-                            amount=Decimal("100"), kind="contribution",
-                        ),
-                        PensionContribution(
-                            pot_id=active.id, on_date=dt.date(2024, 5, 1),
-                            amount=Decimal("-2"), kind="charge",
-                        ),
-                    ]
-                )
-    finally:
-        engine.dispose()
-
     from budget import ui
 
-    ui.load_all.clear()
     app = AppTest.from_file(str(ROOT / "views" / "pension_page.py"), default_timeout=90)
     app.run()
     assert not app.exception, "; ".join(
@@ -184,7 +224,6 @@ def test_the_pension_page_draws_once_it_has_something_to_draw(database_copy):
     assert masked["Total value"] == ui.MASK
     assert masked["Growth"] == ui.MASK
     assert ui.MASK not in masked["Return to date"]
-    ui.load_all.clear()
 
 
 def test_no_page_uses_the_retired_width_flag():
